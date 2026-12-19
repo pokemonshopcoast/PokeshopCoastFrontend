@@ -10,6 +10,7 @@ import { loadMenuImages } from '@/components/header/menuData';
 import Providers from '@/components/layout/Providers';
 import SiteHeader from '@/components/header/SiteHeader';
 import Footer from '@/components/layout/Footer';
+import BotLauncher from '@/components/layout/BotLauncher';
 import FloatingContact from '@/components/layout/FloatingContact';
 import CookieBanner from '@/components/layout/CookieBanner';
 import GoogleTag from '@/components/layout/GoogleTag';
@@ -196,6 +197,7 @@ export default async function RootLayout({ children }) {
           <CartDrawer />
           {PRESENTATION_MODE && <PresentationGuard />}
           <SocialRail />
+          <BotLauncher />
           <FloatingContact />
           <CookieBanner />
           <GoogleTag />

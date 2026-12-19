@@ -31,6 +31,7 @@ import { createHttpShippingRepository } from './shipping/shippingRepository.http
 import { createMockShippingRepository } from './shipping/shippingRepository.mock';
 import { createPasswordRecoveryService } from './auth/passwordRecoveryService';
 import { createHttpSeoRepository, createMockSeoRepository } from './seo/seoRepository.http';
+import { createHttpAssistantRepository, createMockAssistantRepository } from './assistant/assistantRepository.http';
 
 function pickAuthProvider({ useMocks, supabase, devLogin, apiUrl }) {
   if (supabase) return createSupabaseAuthProvider(supabase);
@@ -62,6 +63,7 @@ export function createServices({
         engagement: createMockEngagementRepository(),
         shipping: createMockShippingRepository(),
         seo: createMockSeoRepository(),
+        assistant: createMockAssistantRepository(),
       }
     : {
         catalog: createHttpCatalogRepository(http),
@@ -70,6 +72,7 @@ export function createServices({
         engagement: createHttpEngagementRepository(http),
         shipping: createHttpShippingRepository(http),
         seo: createHttpSeoRepository(http),
+        assistant: createHttpAssistantRepository(http),
       };
 
   return Object.freeze({
@@ -82,6 +85,7 @@ export function createServices({
     engagement: createEngagementService(repos.engagement),
     shipping: repos.shipping,
     seo: repos.seo,
+    assistant: repos.assistant,
   });
 }
 
