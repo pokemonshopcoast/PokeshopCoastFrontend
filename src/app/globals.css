@@ -921,6 +921,36 @@ body {
   }
 }
 
+/* Layout "photo": la foto que carga el dueño (admin → Configuración → Imágenes)
+   con el degradé negro del banner de Figma, siempre fijo. Mismas medidas que
+   el arte original: la foto ocupa el 62% derecho de una pieza de 1779×903.
+   La vista previa del admin copia esto (home_hero_framing.css): cambiar los dos. */
+.hero--photo {
+  background: #000;
+}
+.hero--photo .hero__pane {
+  inset: 0;
+  overflow: hidden;
+  transform: none !important;
+}
+.hero--photo .hero__pane::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.55) 25%, rgba(0, 0, 0, 0) 60%);
+}
+@media (min-width: 750px) {
+  .hero--photo .hero__pane {
+    left: auto;
+    height: 100%;
+    aspect-ratio: 1099 / 903;
+    max-width: 70%;
+  }
+  .hero--photo .hero__pane::after {
+    background: linear-gradient(to right, #000 0%, rgba(0, 0, 0, 0.78) 9%, rgba(0, 0, 0, 0.35) 19%, rgba(0, 0, 0, 0) 32%);
+  }
+}
+
 /* Punto de enfoque por imagen (como --focal-point del tema). */
 .hero__img {
   object-position: var(--focal-mobile, center);
@@ -964,6 +994,23 @@ body {
 }
 .hero--reveal:not(.is-inview) .fade-up {
   animation-play-state: paused;
+}
+/* Con foto del dueño la escala del <img> es la del encuadre: la entrada va en <picture>. */
+.hero--photo .hero__img {
+  object-position: var(--pb-mx, 50%) var(--pb-my, 50%);
+  transform: scale(var(--pb-mz, 1));
+  transform-origin: var(--pb-mx, 50%) var(--pb-my, 50%);
+  animation: none;
+}
+@media (min-width: 750px) {
+  .hero--photo .hero__img {
+    object-position: var(--pb-dx, 50%) var(--pb-dy, 50%);
+    transform: scale(var(--pb-dz, 1));
+    transform-origin: var(--pb-dx, 50%) var(--pb-dy, 50%);
+  }
+}
+.hero--photo.hero--intro picture {
+  animation: hero-zoom-out var(--hero-zoom-duration, 1.3s) var(--ease-soft) both;
 }
 /* En mobile el zoom se nota más (pantalla chica, imagen recortada): un poco
    más suave para que no maree. */
@@ -2585,6 +2632,7 @@ body {
   }
   .fade-up,
   .hero--intro .hero__img,
+  .hero--photo.hero--intro picture,
   .marquee__track {
     animation: none !important;
   }

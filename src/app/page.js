@@ -1,7 +1,8 @@
 import { Suspense } from 'react';
 import Link from '@/components/ui/Link';
 import { getServices } from '@/services/container';
-import { HOME_HEROES } from '@/config/home';
+import { HOME_HEROES, withOwnerPhoto } from '@/config/home';
+import { getSiteStatus } from '@/services/site/siteStatus';
 import ParallaxHero from '@/components/home/ParallaxHero';
 import BrandMarquee from '@/components/home/BrandMarquee';
 import ProductRail from '@/components/home/ProductRail';
@@ -102,12 +103,14 @@ async function SealedProducts() {
  * Los heroes salen al instante; cada sección de productos llega por su lado
  * (streaming) con un esqueleto del mismo tamaño mientras tanto.
  */
-export default function HomePage() {
+export default async function HomePage() {
+  // La misma consulta que ya hizo el layout (cache de React): no suma espera.
+  const { homeHero } = await getSiteStatus();
   return (
     <>
       <JsonLd data={organizationJsonLd()} />
       <JsonLd data={websiteJsonLd()} />
-      <ParallaxHero {...mainHero} priority titleAs="h1" />
+      <ParallaxHero {...withOwnerPhoto(mainHero, homeHero)} priority titleAs="h1" />
       <BrandMarquee />
       <Suspense fallback={railSkeleton}>
         <NewArrivals />

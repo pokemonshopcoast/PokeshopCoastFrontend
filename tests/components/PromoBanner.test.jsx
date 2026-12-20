@@ -4,7 +4,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 let pathname = '/';
 vi.mock('next/navigation', () => ({ usePathname: () => pathname }));
 
-const { default: PromoBanner, PROMO_KEY, framingStyle } = await import('@/components/layout/PromoBanner');
+const { default: PromoBanner, PROMO_KEY } = await import('@/components/layout/PromoBanner');
+const { framingStyle } = await import('@/domain/framing');
 
 const BANNER = { id: 'abc', image: 'https://cdn.x/venusaur.webp', eyebrow: 'Hasta el domingo', title: 'Llegó Venusaur', text: '10% off', button_label: 'Ver ofertas', button_url: '/tienda' };
 

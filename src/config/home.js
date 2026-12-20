@@ -4,6 +4,8 @@
  * de Cloudinary): desktop ~2400×900 (2.67:1), mobile ~1200×1213.
  */
 export const HOME_HEROES = {
+  // La foto del principal la puede cambiar el dueño desde el admin (Configuración →
+  // Imágenes): withOwnerPhoto la pone en lugar de esta. Textos, botón y nieve salen de acá.
   main: {
     subtitle: 'Desde la costa, llevando Pokémon TCG a todo el país.',
     title: 'PokeShop Coast',
@@ -31,6 +33,17 @@ export const HOME_HEROES = {
     image: { desktop: '/hero/slabs-psa.webp', alt: '', focal: '88% 50%', focalMobile: '58% 50%' },
   },
 };
+
+/**
+ * Hero con la foto que cargó el dueño en el admin: cambia solo la imagen. El
+ * layout 'photo' le pone encima el degradé negro del diseño.
+ * @param {object} hero
+ * @param {{ image: string, framing?: object } | null | undefined} photo
+ */
+export function withOwnerPhoto(hero, photo) {
+  if (!photo?.image) return hero;
+  return { ...hero, layout: 'photo', image: { desktop: photo.image, alt: '', framing: photo.framing } };
+}
 
 /** Frases de la franja animada debajo del hero principal (BrandMarquee). Cortas y concretas. */
 export const BRAND_MARQUEE_ITEMS = [

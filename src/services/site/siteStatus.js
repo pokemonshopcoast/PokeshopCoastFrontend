@@ -21,7 +21,7 @@ import { internalHeaders } from '@/services/http/internalHeaders';
 
 const TIMEOUT_MS = 3000;
 // launchOpen false: sin backend, la apertura la decide la fecha (config/launch.js), que abre sola igual.
-const OPEN = Object.freeze({ isActive: true, launchOpen: false, maintenanceTitle: '', maintenanceMessage: '', showTopBanner: true, topBannerMessage: '', promoBanner: null });
+const OPEN = Object.freeze({ isActive: true, launchOpen: false, maintenanceTitle: '', maintenanceMessage: '', showTopBanner: true, topBannerMessage: '', promoBanner: null, homeHero: null });
 
 export { PREVIEW_COOKIE };
 
@@ -42,6 +42,8 @@ export const getSiteStatus = cache(async () => {
       topBannerMessage: data.top_banner_message || '',
       // Banner de promo (admin → Configuración → Banner); null = no se muestra.
       promoBanner: data.promo_banner?.image ? data.promo_banner : null,
+      // Foto del banner principal (admin → Configuración → Imágenes); null = la de config/home.js.
+      homeHero: data.home_hero?.image ? data.home_hero : null,
     };
   } catch {
     return OPEN;

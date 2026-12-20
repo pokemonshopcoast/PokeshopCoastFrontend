@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from '@/components/ui/Link';
 import { ArrowRight } from 'lucide-react';
 import HeroSnow from './HeroSnow';
+import { framingStyle } from '@/domain/framing';
 
 const SPEED = 0.35;
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -16,7 +17,7 @@ const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : us
  * @param {object} props
  * @param {{ desktop: string, mobile?: string, alt?: string }} props.image
  * @param {'three-quarters'|'two-thirds'} [props.height]
- * @param {'cover'|'split'|'stage'|'banner'} [props.layout]
+ * @param {'cover'|'split'|'stage'|'banner'|'photo'} [props.layout]
  *   cover: la imagen ocupa todo el hero.
  *   stage: composición ya armada sobre negro; en desktop se ve entera
  *          (contain, anclada con focal) y en mobile se encuadra con focalMobile.
@@ -25,6 +26,9 @@ const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : us
  *          la imagen sin tocar el diseño: cualquier arte queda igual.
  *   banner: pieza ya diseñada (ej. Figma) con negro a la izquierda; se ve
  *           entera a la altura del hero, anclada a la derecha.
+ *   photo: el mismo diseño que 'banner', pero la foto es cualquiera (la carga
+ *          el dueño en el admin) y el degradé negro lo pone el CSS. Usa
+ *          image.framing (posición y zoom para celular y compu).
  * @param {boolean} [props.snow] nieve cayendo sobre la imagen, detrás del texto.
  */
 export default function ParallaxHero({
@@ -105,7 +109,7 @@ export default function ParallaxHero({
     <section
       ref={frameRef}
       className={`hero hero--${height} hero--${layout} ${priority ? 'hero--intro' : `hero--reveal${inView ? ' is-inview' : ''}`} ${shade === 'strong' ? 'hero--shade-strong' : ''}`}
-      style={{ '--focal': image.focal || 'center', '--focal-mobile': image.focalMobile || image.focal || 'center' }}
+      style={{ '--focal': image.focal || 'center', '--focal-mobile': image.focalMobile || image.focal || 'center', ...(layout === 'photo' ? framingStyle(image.framing) : null) }}
     >
       <div ref={paneRef} className="hero__pane">
         <picture>
