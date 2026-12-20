@@ -17,7 +17,7 @@ export const MERCADOPAGO = {
   id: 'mercadopago',
   label: 'Mercado Pago',
   description: 'Crédito, débito y saldo en cuenta. Pago online inmediato.',
-  requiresReceipt: false,
+  acceptsReceipt: false,
   surchargePercent: (config) => cardSurchargePercent(config),
   nextStep(response) {
     const url = response?.checkout?.init_point || response?.checkout?.sandbox_init_point;
@@ -29,12 +29,14 @@ export const MERCADOPAGO = {
 export const TRANSFER = {
   id: 'transfer',
   label: 'Transferencia bancaria',
-  description: 'Desde tu home banking o billetera virtual. Adjuntás el comprobante y lo confirmamos.',
-  requiresReceipt: true,
+  description: 'Desde tu home banking o billetera virtual. Podés adjuntar el comprobante o coordinar el pago con la tienda.',
+  acceptsReceipt: true, // opcional
   surchargePercent: () => 0,
   nextStep(response) {
     const order = response?.order || response;
     const qs = new URLSearchParams({ order: String(order.id), code: order.order_code, transfer: '1' });
+    // Sin comprobante: la confirmación invita a coordinar el pago con la tienda.
+    if (order.has_receipt === false) qs.set('coordinar', '1');
     return { type: 'route', href: `/checkout/confirmacion?${qs}` };
   },
 };

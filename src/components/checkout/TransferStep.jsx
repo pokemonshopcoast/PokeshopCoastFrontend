@@ -43,16 +43,16 @@ function CopyRow({ label, value, strong = false }) {
 
 /**
  * Paso final de la transferencia: el total, los datos para transferir y el
- * comprobante. La orden recién se crea al confirmar con el comprobante
- * adjunto (antes de esto no hay pedido).
- */
-/**
+ * comprobante, que es opcional: subirlo agiliza la entrega; sin él, el pago se
+ * coordina con la tienda. La orden recién se crea al confirmar (antes no hay pedido).
+ *
  * `receipt`: { status: idle|uploading|ready|error, file, error } — el comprobante se
- * sube apenas se elige (validación en vivo); confirmar solo se habilita con `ready`.
+ * sube apenas se elige (validación en vivo). Mientras sube no se puede confirmar.
  */
 export default function TransferStep({ open, total, transfer, receipt, onPickReceipt, submitting, onConfirm, onBack }) {
   const receiptFile = receipt?.file || null;
   const status = receipt?.status || 'idle';
+  const withReceipt = status === 'ready' || status === 'uploading';
   const ref = useRef(null);
   const [drag, setDrag] = useState(false);
   const [error, setError] = useState('');
@@ -120,12 +120,12 @@ export default function TransferStep({ open, total, transfer, receipt, onPickRec
         <div className="transfer-busy" role="status" aria-live="assertive">
           <span className="transfer-spinner" aria-hidden="true" />
           <p className="text-[15px] font-bold">Generando tu pedido…</p>
-          <p className="text-[12px] text-uns-muted">Subiendo el comprobante y reservando tus productos.</p>
+          <p className="text-[12px] text-uns-muted">Estamos reservando tus productos.</p>
         </div>
       )}
 
       <div className={`overflow-y-auto px-5 py-5 sm:px-7 sm:py-6 ${ready ? 'transfer-reveal' : 'hidden'}`}>
-        <h2 id="transfer-title" className="font-heading text-[26px] font-bold leading-tight sm:text-[32px]">Transferí y subí el comprobante</h2>
+        <h2 id="transfer-title" className="font-heading text-[26px] font-bold leading-tight sm:text-[32px]">Transferí o coordiná el pago</h2>
 
         <div className="mt-4 flex items-end justify-between gap-4 bg-coast-ink px-5 py-4 text-white">
           <span className="text-[12px] font-bold uppercase tracking-[0.08em] text-white/70">Total a transferir</span>
@@ -142,7 +142,10 @@ export default function TransferStep({ open, total, transfer, receipt, onPickRec
         </section>
 
         <section className="mt-5" aria-label="Comprobante">
-          <p className="mb-2 text-[12px] font-bold uppercase tracking-[0.08em]">Comprobante de la transferencia</p>
+          <p className="text-[12px] font-bold uppercase tracking-[0.08em]">
+            Comprobante de la transferencia <span className="text-uns-muted">(opcional)</span>
+          </p>
+          <p className="mb-3 mt-1 text-[13px] leading-relaxed">Subir el comprobante agiliza los tiempos de entrega.</p>
           {receiptFile ? (
             <div className={`receipt-card is-${status}`}>
               {preview
@@ -192,17 +195,23 @@ export default function TransferStep({ open, total, transfer, receipt, onPickRec
         </section>
 
         <p className="mt-4 text-[12px] leading-relaxed text-uns-muted">
-          Al confirmar se genera tu pedido y te reservamos los productos. Revisamos el pago y te avisamos por mail apenas lo aprobemos.
+          Al confirmar se genera tu pedido y te reservamos los productos. Te avisamos por mail apenas confirmemos el pago.
         </p>
       </div>
 
       <div className={`border-t border-coast-line px-5 py-4 sm:px-7 ${ready ? 'transfer-reveal-block' : 'hidden'}`}>
-        <button type="button" onClick={onConfirm} disabled={status !== 'ready' || submitting} className={buttonClass({ size: 'lg', block: true })}>
-          <Lock size={14} /> {submitting ? 'Generando tu pedido…' : 'Confirmar pedido'}
-        </button>
+        {withReceipt ? (
+          <button type="button" onClick={onConfirm} disabled={status !== 'ready' || submitting} className={buttonClass({ size: 'lg', block: true })}>
+            <Lock size={14} /> {submitting ? 'Generando tu pedido…' : 'Confirmar pedido'}
+          </button>
+        ) : (
+          <button type="button" onClick={onConfirm} disabled={submitting} className={buttonClass({ variant: 'outline', size: 'lg', block: true })}>
+            {submitting ? 'Generando tu pedido…' : 'Avanzar sin comprobante'}
+          </button>
+        )}
         {status !== 'ready' && (
-          <p className="mt-2 text-center text-[11px] text-uns-muted">
-            {status === 'uploading' ? 'Esperá a que termine de subir el comprobante.' : 'Subí el comprobante para confirmar.'}
+          <p className="mt-2 text-center text-[12px] text-uns-muted">
+            {status === 'uploading' ? 'Esperá a que termine de subir el comprobante.' : 'Coordinás el pago con la tienda después de confirmar. Si ya transferiste, subí el comprobante arriba.'}
           </p>
         )}
       </div>

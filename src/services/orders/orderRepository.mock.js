@@ -23,6 +23,7 @@ export function createMockOrderRepository() {
         order_code: `PSC-${sequence}`,
         status: payload.payment_method === 'transfer' ? 'awaiting_transfer' : 'pending_payment',
         customer_email: payload.customer_email,
+        has_receipt: Boolean(payload.receipt_token),
       };
       orders.set(order.id, { ...order, payload });
 

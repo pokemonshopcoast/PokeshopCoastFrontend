@@ -14,11 +14,15 @@ const pdf = new File(['x'], 'comprobante.pdf', { type: 'application/pdf' });
 const confirmButton = () => screen.getByRole('button', { name: /confirmar pedido/i });
 
 describe('<TransferStep />', () => {
-  it('muestra total y datos bancarios, y no deja confirmar sin comprobante', () => {
-    render(<TransferStep {...base} receipt={{ status: 'idle' }} />);
+  it('muestra total y datos bancarios, y deja avanzar sin comprobante', () => {
+    const onConfirm = vi.fn();
+    render(<TransferStep {...base} receipt={{ status: 'idle' }} onConfirm={onConfirm} />);
     expect(screen.getByText('POKESHOP.COAST')).toBeInTheDocument();
     expect(screen.getByText(transfer.cbu)).toBeInTheDocument();
-    expect(confirmButton()).toBeDisabled();
+    expect(screen.getByText(/agiliza los tiempos de entrega/i)).toBeInTheDocument();
+    expect(screen.getByText(/coordinás el pago con la tienda/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /avanzar sin comprobante/i }));
+    expect(onConfirm).toHaveBeenCalled();
   });
 
   it('elegir un archivo lo sube en el momento (validación en vivo)', () => {
@@ -38,7 +42,7 @@ describe('<TransferStep />', () => {
     const onPickReceipt = vi.fn();
     render(<TransferStep {...base} receipt={{ status: 'error', file: pdf, error: 'No pudimos guardar el comprobante.' }} onPickReceipt={onPickReceipt} />);
     expect(screen.getByRole('alert')).toHaveTextContent('No pudimos guardar el comprobante.');
-    expect(confirmButton()).toBeDisabled();
+    expect(screen.getByRole('button', { name: /avanzar sin comprobante/i })).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: /reintentar/i }));
     expect(onPickReceipt).toHaveBeenCalledWith(pdf);
   });

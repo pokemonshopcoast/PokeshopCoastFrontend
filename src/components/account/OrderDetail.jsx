@@ -131,8 +131,12 @@ export default function OrderDetail({ code }) {
       {/* Datos para transferir mientras se revisa */}
       {order.transfer && (
         <Card className="border-amber-200 bg-amber-50/50 p-4 md:p-6">
-          <p className="eyebrow mb-3 text-amber-800">Estamos revisando tu comprobante</p>
-          <p className="mb-4 text-[14px] text-coast-ink/80">Te avisamos apenas confirmemos el pago. Si todavía no transferiste, estos son los datos:</p>
+          <p className="eyebrow mb-3 text-amber-800">{order.has_receipt === false ? 'Falta coordinar el pago' : 'Estamos revisando tu comprobante'}</p>
+          <p className="mb-4 text-[14px] text-coast-ink/80">
+            {order.has_receipt === false
+              ? 'Tus productos están reservados. Escribinos por WhatsApp para coordinar el pago o transferí con estos datos:'
+              : 'Te avisamos apenas confirmemos el pago. Si todavía no transferiste, estos son los datos:'}
+          </p>
           <dl className="grid gap-3 text-[14px] sm:grid-cols-2">
             <div><dt className="text-[11px] font-bold uppercase tracking-[0.08em] text-uns-muted">Alias</dt><dd><CopyValue value={order.transfer.alias} /></dd></div>
             <div><dt className="text-[11px] font-bold uppercase tracking-[0.08em] text-uns-muted">CBU</dt><dd><CopyValue value={order.transfer.cbu} /></dd></div>

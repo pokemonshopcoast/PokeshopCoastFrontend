@@ -47,6 +47,8 @@ export default function CheckoutResult({ variant }) {
   const [verifying, setVerifying] = useState(fromMercadoPago);
   const cfg = VARIANTS[variant];
   const isTransfer = params.get('transfer') === '1';
+  // Transferencia sin comprobante: falta coordinar el pago con la tienda.
+  const coordinate = isTransfer && params.get('coordinar') === '1';
   const Icon = cfg.icon;
   const { status } = useSession();
   const [guestEmail, setGuestEmail] = useState('');
@@ -75,7 +77,7 @@ export default function CheckoutResult({ variant }) {
   return (
     <section className="container-site flex flex-col items-center py-24 text-center">
       <span className="result-pop"><Icon size={56} strokeWidth={1.5} className={cfg.tone} /></span>
-      <h1 className="result-rise mt-6 font-display text-4xl font-extrabold tracking-[-0.03em] sm:text-5xl">{cfg.title}</h1>
+      <h1 className="result-rise mt-6 font-display text-4xl font-extrabold tracking-[-0.03em] sm:text-5xl">{coordinate ? '¡Recibimos tu pedido!' : cfg.title}</h1>
       {verifying && (
         <p className="mt-4 text-coast-gray" role="status">
           <span className="sr-only">Verificando el pago…</span>
@@ -88,7 +90,9 @@ export default function CheckoutResult({ variant }) {
         </p>
       )}
       <p className="mt-4 max-w-md text-[15px] text-coast-gray">
-        {variant === 'success' && (isTransfer
+        {variant === 'success' && (coordinate
+          ? 'Tus productos quedaron reservados. Para terminar la compra, coordiná el pago con la tienda por WhatsApp. También te enviamos por email los datos para transferir.'
+          : isTransfer
           ? 'Recibimos tu comprobante. Confirmamos la transferencia y te avisamos por email.'
           : 'Te mandamos el detalle por email. Cuando despachemos el pedido te llega el seguimiento.')}
         {variant === 'pending' && 'Mercado Pago está procesando el pago. Te avisamos por email apenas se acredite.'}
@@ -96,10 +100,15 @@ export default function CheckoutResult({ variant }) {
       </p>
       {offerAccount && <QuickSignup email={guestEmail} orderCode={order?.order_code} />}
       <div className="mt-10 flex flex-wrap justify-center gap-3">
-        {variant === 'error' ? <Button href="/checkout" size="lg">Reintentar pago</Button> : <Button href="/tienda" size="lg">Seguir comprando</Button>}
-        <Button href={whatsappLink(`¡Hola, PokeShop Coast! 👋 Tengo una consulta por mi pedido ${order?.order_code || ''}`.trim())} variant="outline" size="lg" target="_blank" rel="noopener noreferrer">
+        {coordinate && (
+          <Button href={whatsappLink(`Hola, PokeShop Coast. Hice el pedido ${order?.order_code || ''} por transferencia y quiero coordinar el pago.`)} size="lg" target="_blank" rel="noopener noreferrer">
+            Coordinar el pago por WhatsApp
+          </Button>
+        )}
+        {variant === 'error' ? <Button href="/checkout" size="lg">Reintentar pago</Button> : <Button href="/tienda" size="lg" variant={coordinate ? 'outline' : 'primary'}>Seguir comprando</Button>}
+        {!coordinate && <Button href={whatsappLink(`¡Hola, PokeShop Coast! 👋 Tengo una consulta por mi pedido ${order?.order_code || ''}`.trim())} variant="outline" size="lg" target="_blank" rel="noopener noreferrer">
           Consultar por WhatsApp
-        </Button>
+        </Button>}
       </div>
     </section>
   );

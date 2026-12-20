@@ -100,7 +100,7 @@ export function useCheckout() {
     }
   };
   const [submitting, setSubmitting] = useState(false);
-  // Transferencia: paso final con datos bancarios + comprobante. La orden se crea recién ahí.
+  // Transferencia: paso final con datos bancarios + comprobante (opcional). La orden se crea recién ahí.
   const [transferOpen, setTransferOpen] = useState(false);
 
   // Config de pagos/envíos + precios y stock frescos del carrito.
@@ -217,8 +217,8 @@ export function useCheckout() {
   const submit = async (event) => {
     event?.preventDefault();
     if (state.form.payment_method === 'transfer' && !transferOpen) {
-      // Primero se validan los datos (sin comprobante) y se abre el paso de transferencia.
-      const errors = validateCheckout(state.form, { receipt: true });
+      // Primero se validan los datos y se abre el paso de transferencia.
+      const errors = validateCheckout(state.form);
       dispatch({ type: 'errors', errors });
       if (Object.keys(errors).length) {
         toast.error('Revisá los datos marcados.');

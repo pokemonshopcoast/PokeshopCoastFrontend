@@ -50,7 +50,7 @@ describe('estados de pedido', () => {
     expect(isActiveOrder({ status: 'shipped' })).toBe(true);
     expect(isActiveOrder({ status: 'delivered' })).toBe(false);
     expect(isActiveOrder({ status: 'rejected' })).toBe(false);
-    expect(orderStatus('awaiting_transfer').label).toBe('Revisando tu pago');
+    expect(orderStatus('awaiting_transfer').label).toBe('Pago a confirmar');
   });
 
   it('tiempo relativo', () => {

@@ -32,8 +32,8 @@ describe('validateCheckout', () => {
     expect(validateCheckout({ ...form, shipping_method: 'pickup_store', shipping_city: '' })).toEqual({});
   });
 
-  it('transferencia exige comprobante', () => {
-    expect(validateCheckout({ ...form, payment_method: 'transfer' })).toHaveProperty('receipt');
+  it('transferencia no exige comprobante', () => {
+    expect(validateCheckout({ ...form, payment_method: 'transfer' })).toEqual({});
   });
 });
 
@@ -87,6 +87,16 @@ describe('orderService.placeOrder', () => {
     expect(create.mock.calls[0][0].receipt_token).toMatch(/^receipt-/);
     expect(upload.mock.invocationCallOrder[0]).toBeLessThan(create.mock.invocationCallOrder[0]);
     expect(next.type).toBe('route');
+  });
+
+  it('transferencia sin comprobante: no sube nada y la confirmación invita a coordinar', async () => {
+    const repo = createMockOrderRepository();
+    const upload = vi.spyOn(repo, 'uploadReceipt');
+    const create = vi.spyOn(repo, 'createOrder');
+    const { next } = await createOrderService(repo).placeOrder({ form: { ...form, payment_method: 'transfer' }, items });
+    expect(upload).not.toHaveBeenCalled();
+    expect(create.mock.calls[0][0]).not.toHaveProperty('receipt_token');
+    expect(next.href).toContain('coordinar=1');
   });
 
   it('form inválido no llega al repositorio y trae errores por campo', async () => {

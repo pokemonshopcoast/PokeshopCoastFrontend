@@ -3,6 +3,7 @@ import { AlertCircle, CheckCircle2, PackageCheck, Receipt, Store, Truck, Undo2, 
 /** Ícono y color por tipo de aviso (mismos eventos que apps/notifications/messages.py). */
 const ICONS = {
   order_placed_transfer: { Icon: Receipt, tone: 'bg-coast-cream text-coast-ink' },
+  order_placed_coordinate: { Icon: Receipt, tone: 'bg-coast-cream text-coast-ink' },
   order_paid: { Icon: CheckCircle2, tone: 'bg-emerald-50 text-emerald-700' },
   order_shipped: { Icon: Truck, tone: 'bg-sky-50 text-sky-700' },
   order_ready_for_pickup: { Icon: Store, tone: 'bg-emerald-50 text-emerald-700' },

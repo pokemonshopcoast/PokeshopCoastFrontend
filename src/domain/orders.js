@@ -5,7 +5,7 @@
 
 export const ORDER_STATUS = Object.freeze({
   pending_payment: { label: 'Pendiente de pago', tone: 'amber', step: 0 },
-  awaiting_transfer: { label: 'Revisando tu pago', tone: 'amber', step: 0 },
+  awaiting_transfer: { label: 'Pago a confirmar', tone: 'amber', step: 0 },
   paid: { label: 'Pagado · preparando', tone: 'green', step: 1 },
   ready_for_pickup: { label: 'Listo para retirar', tone: 'green', step: 2 },
   shipped: { label: 'En camino', tone: 'blue', step: 2 },

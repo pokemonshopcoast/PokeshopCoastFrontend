@@ -114,7 +114,7 @@ export function PaymentSelector({ form, errors, methods, totals, setField }) {
 
       {form.payment_method === 'transfer' && (
         <p className="fade-up bg-uns-stage p-4 text-[13px] leading-relaxed text-uns-muted sm:p-5">
-          Al confirmar te mostramos los datos para transferir y ahí subís el comprobante. Recién entonces se genera tu pedido.
+          Al confirmar te mostramos los datos para transferir. Podés subir el comprobante para agilizar la entrega o avanzar sin él y coordinar el pago con la tienda.
         </p>
       )}
     </div>
