@@ -1,14 +1,12 @@
-import { Suspense, cache } from 'react';
+import { cache } from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { Truck, ShieldCheck, CreditCard } from 'lucide-react';
 import { getServices } from '@/services/container';
 import { defaultDescription, productView } from '@/domain/product';
 import ProductGallery from '@/components/product/ProductGallery';
-import ProductRail from '@/components/home/ProductRail';
-import { ProductRailSkeleton } from '@/components/product/ProductSkeletons';
 import DamageNote from '@/components/product/DamageNote';
 import ProductBreadcrumb from '@/components/product/ProductBreadcrumb';
-import CompleteYourOrder from '@/components/product/CompleteYourOrder';
+import { Complements, RelatedProducts } from '@/components/product/ProductSuggestions';
 import { LiveDiscountBadge, LivePrices, LivePurchase, LiveStickyBuyBar, LiveStock } from '@/components/product/LiveProduct';
 import { Description, DetailRows, ShippingInfo } from '@/components/product/ProductInfo';
 import InfoSection from '@/components/product/InfoSection';
@@ -24,21 +22,6 @@ const loadProduct = cache((slug) => getServices().catalog.getProduct(slug));
 // Recargo de Mercado Pago del backoffice. Se pide en paralelo con el producto
 // (no suma espera) y si falla la página sale igual, con el precio solo.
 const loadPaymentConfig = () => getServices().orders.getPaymentConfig().catch(() => null);
-// Las dos vidrieras (lo elegido en el admin primero). Nunca rompe la ficha.
-const loadSuggestions = cache((product) => getServices().catalog.getSuggestions(product));
-
-const RELATED_TITLE = 'Te puede interesar';
-
-async function RelatedProducts({ product }) {
-  const { related } = await loadSuggestions(product);
-  return <ProductRail title={RELATED_TITLE} products={related} limit={8} />;
-}
-
-async function Complements({ product }) {
-  const { complete } = await loadSuggestions(product);
-  return <CompleteYourOrder products={complete} />;
-}
-
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const product = await loadProduct(slug);
@@ -73,6 +56,8 @@ export default async function ProductPage({ params }) {
 
   const view = productView(product);
   const isCard = view.kind === 'single' || view.kind === 'slab';
+  // Solo lo necesario: lo que se le pasa a un componente del navegador viaja en el HTML.
+  const suggestionsFor = { id: product.id, slug: product.slug, category: view.categorySlug };
   const details = [
     ['Set', view.catalog?.set_name],
     ['Número', view.catalog?.number],
@@ -139,9 +124,7 @@ export default async function ProductPage({ params }) {
           </ul>
 
           <div className="mt-6">
-            <Suspense fallback={null}>
-              <Complements product={product} />
-            </Suspense>
+            <Complements {...suggestionsFor} />
           </div>
 
           <div className="mt-6 border-b border-coast-line">
@@ -163,9 +146,7 @@ export default async function ProductPage({ params }) {
 
       {view.lotCards.length > 0 && <LotCards cards={view.lotCards} />}
 
-      <Suspense fallback={<ProductRailSkeleton title={RELATED_TITLE} />}>
-        <RelatedProducts product={product} />
-      </Suspense>
+      <RelatedProducts {...suggestionsFor} />
 
       <LiveStickyBuyBar product={product} />
     </>

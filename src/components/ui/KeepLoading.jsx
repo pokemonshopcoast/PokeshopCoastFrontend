@@ -1,6 +1,7 @@
 'use client';
 import { startTransition, useCallback, useEffect, useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { skipSharedCopyOnce } from '@/services/http/sharedRsc';
 
 /** Espera entre reintentos: arranca rápido y se estabiliza en 30 s. */
 export const RETRY_DELAYS_MS = [2000, 4000, 8000, 15000, 30000];
@@ -61,6 +62,7 @@ export default function KeepLoading({ children, reset }) {
   const [slow, setSlow] = useState(false);
 
   const retry = useCallback(() => {
+    skipSharedCopyOnce();
     startTransition(() => {
       router.refresh();
       reset?.();

@@ -16,6 +16,7 @@ const backendOrigin = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000
 const mediaHosts = [imageHost(backendOrigin, '/media/**'), imageHost(process.env.NEXT_PUBLIC_MEDIA_URL, '/**')].filter(Boolean);
 
 import { TAG_ALL, TAG_CATALOG, productTag } from './src/config/cacheTags.js';
+import { INFO_PATHS, LISTING_PATHS } from './src/config/cdnPaths.js';
 
 /**
  * Cache de las páginas públicas en la CDN de Vercel (los navegadores no la ven).
@@ -36,11 +37,9 @@ import { TAG_ALL, TAG_CATALOG, productTag } from './src/config/cacheTags.js';
 const HOUR = 3600;
 const LISTING = { fresh: HOUR - 300, stale: 300, tag: TAG_CATALOG };
 const CDN_CACHE = [
-  { source: '/', ...LISTING },
-  { source: '/tienda', ...LISTING },
-  { source: '/outlet', ...LISTING },
+  ...LISTING_PATHS.map((source) => ({ source, ...LISTING })),
   { source: '/tienda/:slug', fresh: 24 * HOUR, stale: 300, tag: productTag(':slug') },
-  ...['/privacidad', '/terminos', '/envios', '/cambios-y-devoluciones'].map((source) => ({ source, fresh: HOUR, stale: 300 })),
+  ...INFO_PATHS.map((source) => ({ source, fresh: HOUR, stale: 300 })),
 ];
 
 const cdnCacheHeaders = CDN_CACHE.map(({ source, fresh, stale, tag }) => ({
@@ -61,7 +60,7 @@ const cdnCacheHeaders = CDN_CACHE.map(({ source, fresh, stale, tag }) => ({
 const BROWSER_CACHE = 'public, max-age=604800, stale-while-revalidate=86400';
 const staticHeaders = [
   '/:file(favicon.ico|favicon-96x96.png|apple-touch-icon.png|web-app-manifest-192x192.png|web-app-manifest-512x512.png|site.webmanifest)',
-  '/:folder(brand|brands|flags|hero|insignias|maintenance|payments|products)/:path*',
+  '/:folder(bot|brand|brands|flags|hero|insignias|maintenance|payments|products)/:path*',
 ].map((source) => ({ source, headers: [{ key: 'Cache-Control', value: BROWSER_CACHE }] }));
 
 /** @type {import('next').NextConfig} */
@@ -100,6 +99,11 @@ const nextConfig = {
     const backendUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1').replace('/api/v1', '');
     return [
       { source: '/admin', destination: `${backendUrl}/admin/`, permanent: false },
+      // Modo presentación (ver src/config/presentation.js): todo vuelve a la home.
+      // Acá y no en el middleware: una redirección fija no gasta función.
+      ...(process.env.NEXT_PUBLIC_HOME_ONLY === 'true'
+        ? [{ source: '/:path((?!_next/|api/|vista-previa$|acceso-desarrollo$|desuscribirse$|.*\\..*).+)', destination: '/', permanent: false }]
+        : []),
     ];
   },
 };

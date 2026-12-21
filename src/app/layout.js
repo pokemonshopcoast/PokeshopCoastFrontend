@@ -4,9 +4,8 @@ import { SITE, TOP_BANNER_MESSAGE } from '@/config/site';
 import { GOOGLE_SITE_VERIFICATION, SHARE_IMAGE, openGraph } from '@/config/seo';
 import JsonLd from '@/components/seo/JsonLd';
 import { organizationJsonLd, websiteJsonLd } from '@/seo/structuredData';
-import { MAIN_MENU } from '@/config/navigation';
 import { getServices } from '@/services/container';
-import { loadMenuImages } from '@/components/header/menuData';
+import { loadHeaderData } from '@/services/site/headerData';
 import Providers from '@/components/layout/Providers';
 import SiteHeader from '@/components/header/SiteHeader';
 import Footer from '@/components/layout/Footer';
@@ -167,8 +166,7 @@ export default async function RootLayout({ children }) {
   const apiOrigin = originOf(process.env.NEXT_PUBLIC_API_URL);
   if (apiOrigin) preconnect(apiOrigin, { crossOrigin: 'anonymous' });
 
-  const { catalog } = getServices();
-  const [featured, menu] = await Promise.all([catalog.getFeatured(), loadMenuImages(MAIN_MENU, catalog.listMenuProducts)]);
+  const { menu, popular } = await loadHeaderData(getServices().catalog);
 
   return (
     <html lang="es" className={fonts}>
@@ -190,8 +188,7 @@ export default async function RootLayout({ children }) {
               {status.topBannerMessage || TOP_BANNER_MESSAGE}
             </div>
           )}
-          {/* El buscador muestra 4: el resto no viaja en el HTML de cada página. */}
-          <SiteHeader menu={menu} popularProducts={featured.slice(0, 4)} />
+          <SiteHeader menu={menu} popularProducts={popular} />
           <main className="min-h-[60vh]">{children}</main>
           <Footer />
           <CartDrawer />
