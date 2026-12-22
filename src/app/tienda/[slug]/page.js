@@ -2,6 +2,10 @@ import { cache } from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { Truck, ShieldCheck, CreditCard } from 'lucide-react';
 import { getServices } from '@/services/container';
+import { listProductSlugs } from '@/seo/productSlugs';
+import { FAILED, loadForPage, shortenPageLife } from '@/services/cache/pageLife';
+import KeepLoading from '@/components/ui/KeepLoading';
+import { ProductDetailSkeleton } from '@/components/product/ProductSkeletons';
 import { defaultDescription, productView } from '@/domain/product';
 import ProductGallery from '@/components/product/ProductGallery';
 import DamageNote from '@/components/product/DamageNote';
@@ -15,17 +19,44 @@ import JsonLd from '@/components/seo/JsonLd';
 import { openGraph } from '@/config/seo';
 import { CertBadge, ConditionBadge, HolofoilTag, TraitBadges } from '@/components/product/ProductBadges';
 
-export const dynamic = 'force-dynamic';
+/**
+ * Guardada hasta que el backend avise que el producto cambió (config/cacheTags.js). Los 30
+ * días (LIFE.product) son la red de seguridad por si un aviso se pierde.
+ */
+export const revalidate = 2592000;
+
+/**
+ * En producción quedan todas armadas en el build. En los previews y en local, unas pocas:
+ * son ~5.000 pedidos al backend. Si la lista falla, cada ficha se arma en su primera visita.
+ */
+export async function generateStaticParams() {
+  const all = await listProductSlugs(getServices().seo);
+  return (process.env.VERCEL_ENV === 'production' ? all : all.slice(0, 20)).map((slug) => ({ slug }));
+}
 
 // generateMetadata y la página piden el mismo producto: una sola llamada a la API.
-const loadProduct = cache((slug) => getServices().catalog.getProduct(slug));
+// Un slug que no existe da 404 y uno renombrado 308, de verdad: por eso no hay loading.js
+// en esta ruta ni más arriba (con uno, Next contesta 200 y Google lo toma como página válida).
+const loadProduct = cache(async (slug) => {
+  const product = await loadForPage(`producto ${slug}`, () => getServices().catalog.getProduct(slug));
+  if (product) return product;
+  // Producto renombrado: el slug viejo (ya indexado o compartido) va con 308 al nuevo.
+  const target = await getServices().seo.resolveRedirect(`/tienda/${slug}`);
+  if (target) permanentRedirect(target);
+  notFound();
+});
 // Recargo de Mercado Pago del backoffice. Se pide en paralelo con el producto
 // (no suma espera) y si falla la página sale igual, con el precio solo.
-const loadPaymentConfig = () => getServices().orders.getPaymentConfig().catch(() => null);
+const loadPaymentConfig = () =>
+  getServices().orders.getPaymentConfig().catch(async () => {
+    await shortenPageLife();
+    return null;
+  });
+
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const product = await loadProduct(slug);
-  if (!product) return { title: 'Producto no encontrado' };
+  if (product === FAILED) return { title: 'Producto' };
   const seo = product.seo || {};
   const description = seo.description || `${product.name} en PokeShop Coast. Envíos a todo el país.`;
   // Canonical con el slug real del producto, no el de la URL pedida.
@@ -47,12 +78,7 @@ export async function generateMetadata({ params }) {
 export default async function ProductPage({ params }) {
   const { slug } = await params;
   const [product, paymentConfig] = await Promise.all([loadProduct(slug), loadPaymentConfig()]);
-  if (!product) {
-    // Producto renombrado: el slug viejo (ya indexado o compartido) va con 308 al nuevo.
-    const target = await getServices().seo.resolveRedirect(`/tienda/${slug}`);
-    if (target) permanentRedirect(target);
-    notFound();
-  }
+  if (product === FAILED) return <KeepLoading><ProductDetailSkeleton /></KeepLoading>;
 
   const view = productView(product);
   const isCard = view.kind === 'single' || view.kind === 'slab';

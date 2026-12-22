@@ -8,14 +8,17 @@ import MaintenancePage from './MaintenancePage';
 const CHECK_EVERY_MS = 20_000;
 
 /**
- * «Sitio activo» del admin, al instante. Las páginas pueden venir de la cache
- * de la CDN: al abrir, al navegar y al volver a la pestaña se le pregunta al
- * backend. Si la tienda se cerró, el mantenimiento tapa todo.
+ * «Sitio activo» del admin, al instante. Las páginas están guardadas: al abrir, al
+ * navegar y al volver a la pestaña se le pregunta al backend. Si la tienda se cerró, el
+ * mantenimiento tapa todo; si reabrió, se destapa, aunque la copia diga otra cosa.
  * Falla abierto: si el backend no responde, la tienda sigue.
+ *
+ * `initial`: lo que decía el admin cuando se guardó la página (null = abierta). Con la
+ * tienda cerrada, tapa desde el primer momento.
  */
-export default function SiteGate() {
+export default function SiteGate({ initial = null }) {
   const pathname = usePathname();
-  const [closed, setClosed] = useState(null);
+  const [closed, setClosed] = useState(initial);
 
   useEffect(() => {
     let active = true;
@@ -50,31 +53,3 @@ export default function SiteGate() {
     </div>
   );
 }
-
-const REOPEN_PARAM = 'reabrir';
-
-/**
- * Al revés: la página de mantenimiento quedó en la cache pero la tienda ya
- * abrió. Se recarga con un parámetro único, que la CDN no tiene guardado.
- */
-export function ReopenCheck() {
-  useEffect(() => {
-    const url = new URL(window.location.href);
-    if (url.searchParams.has(REOPEN_PARAM)) return;
-    fetchIsOpen().then((open) => {
-      if (!open) return;
-      url.searchParams.set(REOPEN_PARAM, String(Date.now()));
-      window.location.replace(url);
-    });
-  }, []);
-  return null;
-}
-
-/** Acá un error cuenta como cerrado: ante la duda no se recarga. */
-const fetchIsOpen = async () => {
-  try {
-    return (await getServices().engagement.getSiteConfig({ strict: true }))?.is_active === true;
-  } catch {
-    return false;
-  }
-};

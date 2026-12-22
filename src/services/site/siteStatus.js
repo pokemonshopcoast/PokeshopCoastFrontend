@@ -1,6 +1,8 @@
 import { cache } from 'react';
-import { cookies } from 'next/headers';
-import { PREVIEW_COOKIE } from '@/config/previewCookie';
+import { draftMode } from 'next/headers';
+import { LIFE, TAG_ALL } from '@/config/cacheTags';
+import { shortenPageLife } from '@/services/cache/pageLife';
+import { pageData } from '@/services/http/pageData';
 import { env } from '@/config/env';
 import { isBeforeLaunch } from '@/config/launch';
 import { internalHeaders } from '@/services/http/internalHeaders';
@@ -16,21 +18,23 @@ import { internalHeaders } from '@/services/http/internalHeaders';
  * tiene que cerrarle la tienda a la gente.
  *
  * `cache` de React: el layout y su generateMetadata comparten una sola
- * consulta por request.
+ * consulta por página.
+ *
+ * Lo que sale de acá queda guardado en las páginas (config/cacheTags.js) hasta que
+ * cambie la configuración. «Sitio activo» además se mira en vivo: ver SiteGate.
  */
 
 const TIMEOUT_MS = 3000;
 // launchOpen false: sin backend, la apertura la decide la fecha (config/launch.js), que abre sola igual.
 const OPEN = Object.freeze({ isActive: true, launchOpen: false, maintenanceTitle: '', maintenanceMessage: '', showTopBanner: true, topBannerMessage: '', promoBanner: null, homeHero: null });
 
-export { PREVIEW_COOKIE };
-
 export const getSiteStatus = cache(async () => {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const { headers, ...options } = pageData(LIFE.product, TAG_ALL);
   try {
-    const response = await fetch(`${env.apiUrl}/site-config/`, { cache: 'no-store', signal: controller.signal, headers: internalHeaders() });
-    if (!response.ok) return OPEN;
+    const response = await fetch(`${env.apiUrl}/site-config/`, { ...options, signal: controller.signal, headers: { ...headers, ...internalHeaders() } });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
     return {
       isActive: data.is_active !== false,
@@ -46,16 +50,12 @@ export const getSiteStatus = cache(async () => {
       homeHero: data.home_hero?.image ? data.home_hero : null,
     };
   } catch {
+    await shortenPageLife(); // sin banner ni foto del admin: que no quede guardada un mes
     return OPEN;
   } finally {
     clearTimeout(timer);
   }
 });
-
-/** Huella del token de vista previa: la cookie nunca guarda el token en claro. */
-export async function previewFingerprint(token) {
-  return sha256Hex(`psc-preview:${token}`);
-}
 
 /**
  * Acceso de desarrollo desde la página de mantenimiento ("Acceso desarrollo").
@@ -76,23 +76,15 @@ export async function checkDevCredentials(username, password) {
   return (await sha256Hex(`psc-dev:${password || ''}`)) === DEV_ACCESS.passwordHash;
 }
 
-/** Valor de la cookie que deja pasar al usuario de desarrollo. */
-export const devAccessFingerprint = () => previewFingerprint(`dev:${DEV_ACCESS.username}:${DEV_ACCESS.passwordHash}`);
-
 /**
  * ¿Este navegador puede ver el sitio aunque esté en mantenimiento?
- * Dos llaves, la misma cookie:
+ * Es el modo borrador de Next: con su cookie, Vercel arma la página en cada visita en vez
+ * de usar la guardada, y nunca la guarda para el público. Lo prenden:
  *   - el login de desarrollo de la página de mantenimiento
  *   - /vista-previa?token=<MAINTENANCE_PREVIEW_TOKEN> (si la variable existe)
+ * Dura hasta cerrar el navegador o hasta el próximo deploy.
  */
-export async function hasPreviewAccess() {
-  const store = await cookies();
-  const value = store.get(PREVIEW_COOKIE)?.value;
-  if (!value) return false;
-  if (value === (await devAccessFingerprint())) return true;
-  const token = process.env.MAINTENANCE_PREVIEW_TOKEN;
-  return Boolean(token) && value === (await previewFingerprint(token));
-}
+const hasPreviewAccess = async () => (await draftMode()).isEnabled;
 
 /**
  * Qué pantalla corresponde, sin tocar cookies ni red (se testea aparte).
@@ -115,7 +107,6 @@ export const getMaintenanceState = cache(async () => {
   const status = await getSiteStatus();
   const beforeLaunch = !status.launchOpen && isBeforeLaunch();
   const gated = !status.isActive || beforeLaunch;
-  // Las cookies solo se leen cuando hace falta: abierta la tienda, las páginas no dependen de ellas.
   const preview = gated ? await hasPreviewAccess() : false;
   return { status, gated, preview, beforeLaunch, ...resolveGate({ isActive: status.isActive, beforeLaunch, preview }) };
 });

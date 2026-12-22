@@ -73,7 +73,17 @@ Etiqueta **Holofoil**: sale del acabado de TCGplayer que trae cada producto (`fi
 `hooks/useBackForwardRefresh.js`, montado una vez en el layout (`<BackForwardRefresh />`).
 Si la carga fue `back_forward` o la página vuelve del bfcache (`pageshow.persisted`), hace
 `router.refresh()`. Es el mismo fix de Crack (commit `afbf4b0`), pero global en vez de por página.
-Además las páginas con stock son `force-dynamic` y los fetch de producto `no-store`.
+Precio y stock se corrigen en vivo desde el navegador (`useLiveProduct`).
+
+## Páginas guardadas (consumo de Vercel)
+
+Vercel Hobby pausa el sitio si se pasa un límite, así que una visita común no ejecuta funciones:
+todas las páginas públicas son estáticas/ISR y se renuevan cuando el backend avisa
+(`POST /api/revalidar`), solo las del producto que cambió. Leer `config/cacheTags.js` antes de
+tocar una duración y `config/shopRoutes.js` para los filtros de `/tienda`.
+
+Después de cada `npm run build`, `/`, `/tienda` y `/tienda/[slug]` tienen que salir como ○ o ●, nunca ƒ.
+Lo que las vuelve ƒ: `cookies()`, `headers()`, `searchParams` o un fetch `no-store` en la página o el layout.
 
 ## Paleta
 

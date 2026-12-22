@@ -1,6 +1,6 @@
 'use client';
 import KeepLoading from '@/components/ui/KeepLoading';
-import Loading from './loading';
+import Loading from '@/components/shop/OutletSkeleton';
 
 /** Si la página falla, queda su esqueleto y se reintenta sola. */
 export default function SegmentError({ reset }) {

@@ -1,14 +1,14 @@
 import { NextResponse } from 'next/server';
-import { PREVIEW_COOKIE, previewFingerprint } from '@/services/site/siteStatus';
+import { draftMode } from 'next/headers';
 
 /**
  * Vista previa con el sitio en mantenimiento
  * ==========================================
- *   /vista-previa?token=<MAINTENANCE_PREVIEW_TOKEN>  → este navegador ve la tienda (30 días)
+ *   /vista-previa?token=<MAINTENANCE_PREVIEW_TOKEN>  → este navegador ve la tienda (hasta cerrarlo)
  *   /vista-previa?salir=1                            → vuelve a ver el mantenimiento
  *
  * MAINTENANCE_PREVIEW_TOKEN es una variable del servidor (sin NEXT_PUBLIC_):
- * nunca llega al navegador. La cookie guarda una huella del token, no el token.
+ * nunca llega al navegador. La cookie es la del modo borrador de Next (siteStatus.js).
  */
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +19,7 @@ export async function GET(request) {
   home.headers.set('X-Robots-Tag', 'noindex');
 
   if (url.searchParams.has('salir')) {
-    home.cookies.delete(PREVIEW_COOKIE);
+    (await draftMode()).disable();
     return home;
   }
 
@@ -28,12 +28,6 @@ export async function GET(request) {
   // Sin token configurado o con uno incorrecto: a la home, sin pistas.
   if (!expected || token !== expected) return home;
 
-  home.cookies.set(PREVIEW_COOKIE, await previewFingerprint(expected), {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: url.protocol === 'https:',
-    path: '/',
-    maxAge: 60 * 60 * 24 * 30,
-  });
+  (await draftMode()).enable();
   return home;
 }

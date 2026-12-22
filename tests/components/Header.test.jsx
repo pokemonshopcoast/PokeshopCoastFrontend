@@ -85,7 +85,7 @@ describe('<SiteHeader />', () => {
   const renderHeader = async () => {
     const view = render(
       <SessionProvider services={createServices({ useMocks: true, supabase: null })}>
-        <SiteHeader menu={menu} popularProducts={MOCK_PRODUCTS.slice(0, 4)} />
+        <SiteHeader menu={menu} />
       </SessionProvider>
     );
     await act(async () => {});

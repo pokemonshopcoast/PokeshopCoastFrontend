@@ -19,8 +19,7 @@ import CartDrawer from '@/components/cart/CartDrawer';
 import { PRESENTATION_MODE } from '@/config/presentation';
 import PresentationGuard from '@/components/layout/PresentationGuard';
 import NavigationProgress from '@/components/layout/NavigationProgress';
-import MaintenancePage from '@/components/layout/MaintenancePage';
-import SiteGate, { ReopenCheck } from '@/components/layout/SiteGate';
+import SiteGate from '@/components/layout/SiteGate';
 import LaunchPage from '@/components/launch/LaunchPage';
 import { launchLabels } from '@/config/launch';
 import { getMaintenanceState } from '@/services/site/siteStatus';
@@ -87,8 +86,6 @@ const BASE_METADATA = {
   formatDetection: { telephone: false },
 };
 
-// En mantenimiento o antes de la apertura (y en la vista previa del dueño) Google
-// no indexa: si lo hiciera, guardaría "volvemos en un rato" en vez de la tienda.
 function originOf(url) {
   try {
     return new URL(url).origin;
@@ -97,10 +94,11 @@ function originOf(url) {
   }
 }
 
+// Antes de la apertura Google no indexa. En mantenimiento sí: la página guardada trae la
+// tienda (el cartel lo pone SiteGate encima), y un noindex guardado podría sobrevivir a la
+// reapertura y sacar la tienda de Google.
 export async function generateMetadata() {
-  const { status, gated, beforeLaunch } = await getMaintenanceState();
-  if (!gated) return BASE_METADATA;
-  const noindex = { robots: { index: false, follow: false } };
+  const { beforeLaunch } = await getMaintenanceState();
   if (beforeLaunch) {
     // La home SÍ se indexa antes de la apertura: con noindex Google borraba la
     // marca del buscador y seguía mostrando la ficha vieja de Tiendanube (logo
@@ -109,22 +107,23 @@ export async function generateMetadata() {
     if ((await headers()).get('x-pk-path') === '/') return BASE_METADATA;
     return {
       ...BASE_METADATA,
-      ...noindex,
+      robots: { index: false, follow: false },
       title: `${SITE.name} — Abrimos el ${launchLabels().day}`,
       description: 'Singles, slabs certificados y producto sellado de Pokémon TCG. Gran apertura de la tienda online.',
     };
   }
-  return { ...BASE_METADATA, ...noindex, title: `${SITE.name} — Volvemos pronto` };
+  return BASE_METADATA;
 }
 
 export default async function RootLayout({ children }) {
   const fonts = `${roboto.variable} ${robotoCondensed.variable} ${barlowCondensed.variable}`;
 
-  // Sitio apagado desde el admin → solo la página de mantenimiento, en
-  // cualquier URL. Si el backend no responde, el sitio queda abierto.
+  // OJO: este layout queda guardado en TODAS las páginas (config/cacheTags.js). Leer acá
+  // cookies, headers o un fetch sin cache las vuelve dinámicas: una función por visita.
   const { status, maintenance, launch, preview, beforeLaunch } = await getMaintenanceState();
   // Links de los mails (baja de newsletter): se ven igual, en una página simple sin la tienda.
-  if ((maintenance || launch) && isAlwaysOpen((await headers()).get('x-pk-path'))) {
+  // headers() vuelve dinámico al sitio solo mientras no abrió: así la apertura es a la hora justa.
+  if (launch && isAlwaysOpen((await headers()).get('x-pk-path'))) {
     return (
       <html lang="es" className={fonts}>
         <body>
@@ -132,16 +131,6 @@ export default async function RootLayout({ children }) {
             <span className="font-display text-2xl font-extrabold uppercase tracking-[-0.02em]">PokeShop Coast</span>
           </header>
           <main>{children}</main>
-        </body>
-      </html>
-    );
-  }
-  if (maintenance) {
-    return (
-      <html lang="es" className={fonts}>
-        <body>
-          <MaintenancePage title={status.maintenanceTitle} message={status.maintenanceMessage} />
-          <ReopenCheck />
         </body>
       </html>
     );
@@ -166,14 +155,15 @@ export default async function RootLayout({ children }) {
   const apiOrigin = originOf(process.env.NEXT_PUBLIC_API_URL);
   if (apiOrigin) preconnect(apiOrigin, { crossOrigin: 'anonymous' });
 
-  const { menu, popular } = await loadHeaderData(getServices().catalog);
+  const menu = await loadHeaderData(getServices().catalog);
 
   return (
     <html lang="es" className={fonts}>
       <body>
         <Providers>
           <NavigationProgress />
-          {!preview && <SiteGate />}
+          {/* Sitio apagado desde el admin: tapa todo con la página de mantenimiento. */}
+          {!preview && <SiteGate initial={maintenance ? { maintenance_title: status.maintenanceTitle, maintenance_message: status.maintenanceMessage } : null} />}
           {preview && (
             <div className="bg-coast-red py-2 text-center text-[11px] font-bold uppercase tracking-[0.1em] text-white">
               Vista previa ·{' '}
@@ -188,7 +178,7 @@ export default async function RootLayout({ children }) {
               {status.topBannerMessage || TOP_BANNER_MESSAGE}
             </div>
           )}
-          <SiteHeader menu={menu} popularProducts={popular} />
+          <SiteHeader menu={menu} />
           <main className="min-h-[60vh]">{children}</main>
           <Footer />
           <CartDrawer />

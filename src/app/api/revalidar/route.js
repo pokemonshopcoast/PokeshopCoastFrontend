@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { dangerouslyDeleteByTag } from '@vercel/functions';
+import { revalidateTag } from 'next/cache';
 import { tagsFor } from '@/config/cacheTags';
 
 /**
@@ -12,8 +12,9 @@ import { tagsFor } from '@/config/cacheTags';
  *   catalog  → home, catálogo y outlet
  *   all      → todas las páginas públicas (banners, mantenimiento, cargas masivas)
  *
- * Se BORRA la copia (no se marca vieja): la próxima visita ya ve lo nuevo.
- * Si este aviso falla no pasa nada grave: la copia vence sola.
+ * Solo se borran las páginas que usan esos datos (y los datos guardados): la próxima
+ * visita ya ve lo nuevo. Si este aviso falla, precio y stock igual se corrigen en vivo y
+ * la copia vence sola (LIFE en config/cacheTags.js).
  */
 export const dynamic = 'force-dynamic';
 
@@ -33,7 +34,7 @@ export async function POST(request) {
   const tags = tagsFor((await request.json().catch(() => null)) || {});
   if (!tags.length) return reply({ ok: false, error: 'Nada para actualizar.' }, 400);
   try {
-    await dangerouslyDeleteByTag(tags);
+    tags.forEach((tag) => revalidateTag(tag));
     return reply({ ok: true, tags: tags.length });
   } catch (error) {
     console.error('[revalidar]', error?.message || error);

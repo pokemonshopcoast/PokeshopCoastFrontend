@@ -44,12 +44,13 @@ function ResultCard({ product, index, onNavigate }) {
  * Búsqueda desplegable (como la de unsobremas): input grande + "Populares" +
  * "Productos populares". Al tipear busca en vivo (debounce) y Enter lleva a la tienda.
  */
-export default function SearchPopdown({ open, onClose, popularProducts = [] }) {
+export default function SearchPopdown({ open, onClose }) {
   const router = useRouter();
   const inputRef = useRef(null);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState(null);
   const [searching, setSearching] = useState(false);
+  const [popular, setPopular] = useState(null); // null = todavía no llegaron
   const delays = linkStaggerDelays(POPULAR_SEARCH_LINKS.length);
 
   useEffect(() => {
@@ -59,6 +60,16 @@ export default function SearchPopdown({ open, onClose, popularProducts = [] }) {
       setResults(null);
     }
   }, [open]);
+
+  // Se piden al abrir y no al armar la página: el precio y el stock son los de ahora.
+  useEffect(() => {
+    if (!open || popular) return undefined;
+    let active = true;
+    getServices().catalog.getFeatured().then((products) => active && setPopular(products.slice(0, 4)));
+    return () => {
+      active = false;
+    };
+  }, [open, popular]);
 
   useEffect(() => {
     const q = query.trim();
@@ -93,7 +104,8 @@ export default function SearchPopdown({ open, onClose, popularProducts = [] }) {
     onClose();
   };
 
-  const products = results ?? popularProducts.slice(0, 4);
+  const products = results ?? popular ?? [];
+  const loading = searching || (!results && !popular);
 
   return (
     <div className={`mega search-pop ${open ? 'is-visible' : ''}`} aria-hidden={!open} role="dialog" aria-label="Buscar">
@@ -125,7 +137,7 @@ export default function SearchPopdown({ open, onClose, popularProducts = [] }) {
         </div>
         <div className="search-pop__column search-pop__column--wide">
           <p className="search-pop__heading">{results || searching ? `Resultados para “${query.trim()}”` : 'Productos populares'}</p>
-          {searching ? (
+          {loading ? (
             <LoadingRegion label="Buscando" className="search-pop__grid">
               {[0, 1, 2, 3].map((i) => (
                 <ResultCardSkeleton key={i} />

@@ -9,6 +9,7 @@ import ProductRail from '@/components/home/ProductRail';
 import ProductGrid from '@/components/product/ProductGrid';
 import { ProductGridSkeleton, ProductRailSkeleton } from '@/components/product/ProductSkeletons';
 import Newsletter from '@/components/home/Newsletter';
+import { FAILED, loadForPage } from '@/services/cache/pageLife';
 import KeepLoading from '@/components/ui/KeepLoading';
 import { PRESENTATION_MODE } from '@/config/presentation';
 import JsonLd from '@/components/seo/JsonLd';
@@ -25,21 +26,9 @@ const secondaryHero = PRESENTATION_MODE ? { ...HOME_HEROES.secondary, cta: null 
 const NEW_ARRIVALS = { id: 'nuevos-ingresos', title: 'Nuevos ingresos', href: '/tienda?ordering=-created_at' };
 const SEALED_HREF = '/tienda?category=sellados';
 
-// Stock fresco en cada visita (y en cada vuelta atrás, ver BackForwardRefresh).
-export const dynamic = 'force-dynamic';
-
-/** Marca de "no cargó" (distinta de "cargó vacío"). */
-const FAILED = Symbol('failed');
-
-/** Una sección que no carga nunca rompe la home: queda su esqueleto y se reintenta sola. */
-async function loadSection(name, fn) {
-  try {
-    return await fn();
-  } catch (error) {
-    console.error(`[home] no se pudo cargar "${name}":`, error?.message || error);
-    return FAILED;
-  }
-}
+// Guardada: se renueva con cada cambio del catálogo (config/cacheTags.js). El precio y el
+// stock de las cards los corrige el navegador.
+export const revalidate = 86400;
 
 const railSkeleton = <ProductRailSkeleton id={NEW_ARRIVALS.id} title={NEW_ARRIVALS.title} />;
 
@@ -49,7 +38,7 @@ function ComingSoon() {
 }
 
 async function NewArrivals() {
-  const products = await loadSection('nuevos ingresos', () => getServices().catalog.getNewArrivals());
+  const products = await loadForPage('nuevos ingresos', () => getServices().catalog.getNewArrivals());
   if (products === FAILED) return <KeepLoading>{railSkeleton}</KeepLoading>;
   if (!products?.length) return <ComingSoon />;
   return <ProductRail {...NEW_ARRIVALS} products={products} />;
@@ -79,7 +68,7 @@ const sealedSkeleton = (
 );
 
 async function SealedProducts() {
-  const sealed = await loadSection('sellados', () =>
+  const sealed = await loadForPage('sellados', () =>
     getServices().catalog.getProductPage({ category: 'sellados', in_stock: 'true' })
   );
   if (sealed === FAILED) return <KeepLoading>{sealedSkeleton}</KeepLoading>;

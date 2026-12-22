@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }));
+vi.mock('next/headers', () => ({ draftMode: async () => ({ isEnabled: false }) }));
 const { checkDevCredentials } = await import('@/services/site/siteStatus');
 
 describe('checkDevCredentials', () => {

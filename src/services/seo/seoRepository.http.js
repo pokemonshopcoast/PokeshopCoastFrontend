@@ -1,4 +1,7 @@
 import { toQuery } from '../http/httpClient';
+import { pageData } from '../http/pageData';
+import { LIFE, productTag } from '@/config/cacheTags';
+import { shortenPageLife } from '@/services/cache/pageLife';
 
 /**
  * SEO contra Django (apps/seo):
@@ -21,9 +24,11 @@ export function createHttpSeoRepository(http) {
     // Nunca rompe: si el backend falla, la página sigue siendo un 404 normal.
     resolveRedirect: async (path) => {
       try {
-        const data = await http.get(`/seo/resolve/${toQuery({ path })}`, { cache: 'no-store' });
+        const data = await http.get(`/seo/resolve/${toQuery({ path })}`, pageData(LIFE.product, productTag(path.split('/').pop())));
         return typeof data?.to === 'string' && data.to.startsWith('/') ? data.to : null;
-      } catch {
+      } catch (error) {
+        // Se cayó el backend: que el 404 no quede guardado un mes.
+        if (error?.status !== 404) await shortenPageLife();
         return null;
       }
     },

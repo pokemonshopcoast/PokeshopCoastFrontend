@@ -1,0 +1,16 @@
+/**
+ * Slugs de todas las fichas, del mismo listado que usa el sitemap. Nunca rompe: si algo
+ * falla devuelve [] (las fichas se arman en su primera visita).
+ */
+export async function listProductSlugs(seo) {
+  try {
+    const index = await seo.getSitemapIndex();
+    const pages = Math.max(1, Number(index?.sections?.products) || 1);
+    const rows = await Promise.all(Array.from({ length: pages }, (_, i) => seo.getSitemapSection('products', i + 1)));
+    const slugs = rows.flat().map((row) => /^\/tienda\/([^/?#]+)$/.exec(row.path || '')?.[1]).filter(Boolean);
+    return [...new Set(slugs)].map(decodeURIComponent);
+  } catch (error) {
+    console.error('[build] no se pudo listar los productos:', error?.message || error);
+    return [];
+  }
+}

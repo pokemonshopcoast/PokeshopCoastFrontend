@@ -1,7 +1,6 @@
 'use client';
 import { startTransition, useCallback, useEffect, useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { skipSharedCopyOnce } from '@/services/http/sharedRsc';
 
 /** Espera entre reintentos: arranca rápido y se estabiliza en 30 s. */
 export const RETRY_DELAYS_MS = [2000, 4000, 8000, 15000, 30000];
@@ -54,20 +53,24 @@ function SlowNotice({ onRetry }) {
  * contenido real reemplaza al esqueleto sin que nadie toque nada.
  *
  * `reset` es el del error boundary de Next; sin él solo se refresca la ruta
- * (secciones que fallaron dentro de una página que sí cargó).
+ * (secciones que fallaron dentro de una página que sí cargó). `retry` reemplaza a las
+ * dos cosas: lo que falló lo pidió el navegador y la página está bien.
  */
-export default function KeepLoading({ children, reset }) {
+export default function KeepLoading({ children, reset, retry: ownRetry }) {
   const router = useRouter();
   const id = useId();
   const [slow, setSlow] = useState(false);
 
   const retry = useCallback(() => {
-    skipSharedCopyOnce();
+    if (ownRetry) {
+      ownRetry();
+      return;
+    }
     startTransition(() => {
       router.refresh();
       reset?.();
     });
-  }, [router, reset]);
+  }, [router, reset, ownRetry]);
 
   useEffect(() => {
     let timer;

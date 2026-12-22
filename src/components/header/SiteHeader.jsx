@@ -28,9 +28,9 @@ function Caret() {
  * centrado e íconos a la derecha. Transparente sobre el hero de la home,
  * blanco esmerilado al hacer scroll / hover / abrir un megamenú.
  *
- * @param {{ menu: Array, popularProducts: Array }} props menú con imágenes ya resueltas (server)
+ * @param {{ menu: Array }} props menú con imágenes ya resueltas (server)
  */
-export default function SiteHeader({ menu, popularProducts = [] }) {
+export default function SiteHeader({ menu }) {
   const pathname = usePathname();
   const overlay = OVERLAY_ROUTES.has(pathname);
   const header = useSiteHeader({ overlay });
@@ -133,7 +133,7 @@ export default function SiteHeader({ menu, popularProducts = [] }) {
           </div>
 
           {/* Ocultos hasta que se tocan: no se arman en el servidor en cada página (los links ya están en el menú). */}
-          {hydrated && <SearchPopdown open={header.searchOpen} onClose={header.closeSearch} popularProducts={popularProducts} />}
+          {hydrated && <SearchPopdown open={header.searchOpen} onClose={header.closeSearch} />}
         </header>
       </div>
 

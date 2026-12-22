@@ -15,42 +15,7 @@ function imageHost(url, pathname) {
 const backendOrigin = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1').replace(/\/api\/v1\/?$/, '');
 const mediaHosts = [imageHost(backendOrigin, '/media/**'), imageHost(process.env.NEXT_PUBLIC_MEDIA_URL, '/**')].filter(Boolean);
 
-import { TAG_ALL, TAG_CATALOG, productTag } from './src/config/cacheTags.js';
-import { INFO_PATHS, LISTING_PATHS } from './src/config/cdnPaths.js';
-
-/**
- * Cache de las páginas públicas en la CDN de Vercel (los navegadores no la ven).
- *
- * Sin esto cada visita arma la página de cero en una función. Son iguales para
- * todos: el carrito, la sesión y las facetas se piden desde el navegador. Precio y
- * stock (useLiveProduct) y el mantenimiento (SiteGate) se corrigen en vivo.
- *
- * `fresh`: segundos sin gastar una función. `stale`: después de eso, se sirve la
- * guardada una vez más mientras se arma la nueva. Un producto nuevo, una foto
- * o un banner pueden tardar fresh + stale en verse; un deploy o un
- * aviso del backend (POST /api/revalidar) lo limpian en el momento.
- * Cuenta, carrito, checkout y links de mails NO van acá: nunca se cachean.
- */
-// Con el aviso del backend los cambios se ven en segundos; estos tiempos son solo
-// la red de seguridad por si un aviso se pierde. Las fichas duran más porque son
-// miles y cada una se visita poco: con menos tiempo casi nunca se reutilizan.
-const HOUR = 3600;
-const LISTING = { fresh: HOUR - 300, stale: 300, tag: TAG_CATALOG };
-const CDN_CACHE = [
-  ...LISTING_PATHS.map((source) => ({ source, ...LISTING })),
-  { source: '/tienda/:slug', fresh: 24 * HOUR, stale: 300, tag: productTag(':slug') },
-  ...INFO_PATHS.map((source) => ({ source, fresh: HOUR, stale: 300 })),
-];
-
-const cdnCacheHeaders = CDN_CACHE.map(({ source, fresh, stale, tag }) => ({
-  source,
-  // Vista previa del dueño (cookie de siteStatus.js): su versión nunca se guarda para el público.
-  missing: [{ type: 'cookie', key: 'psc_preview' }],
-  headers: [
-    { key: 'Vercel-CDN-Cache-Control', value: `s-maxage=${fresh}, stale-while-revalidate=${stale}` },
-    { key: 'Vercel-Cache-Tag', value: [TAG_ALL, tag].filter(Boolean).join(',') },
-  ],
-}));
+import { SHOP_REWRITES } from './src/config/shopRoutes.js';
 
 /**
  * Archivos de /public: sin esto el navegador los vuelve a pedir en cada
@@ -63,8 +28,17 @@ const staticHeaders = [
   '/:folder(bot|brand|brands|flags|hero|insignias|maintenance|payments|products)/:path*',
 ].map((source) => ({ source, headers: [{ key: 'Cache-Control', value: BROWSER_CACHE }] }));
 
+// Una por build; los procesos hijos del build la heredan (ver services/http/pageData.js).
+process.env.DATA_VERSION ??= String(Date.now());
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  env: { DATA_VERSION: process.env.DATA_VERSION },
+
+  // El build arma ~5.000 fichas pidiéndole cada una al backend, que es chico: 8 a la vez como
+  // mucho. Una página que tarda más de staticPageGenerationTimeout se reintenta.
+  experimental: { cpus: 2, staticGenerationMaxConcurrency: 4, staticGenerationRetryCount: 3 },
+
   images: {
     // Lista blanca explícita (mismo criterio que Crack): con `hostname: '**'`
     // /_next/image queda como proxy abierto y cualquiera quema la cuota.
@@ -90,15 +64,22 @@ const nextConfig = {
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
         ],
       },
-      ...cdnCacheHeaders,
       ...staticHeaders,
     ];
+  },
+
+  // /tienda?… → páginas guardadas, sin función (config/shopRoutes.js).
+  async rewrites() {
+    return { beforeFiles: SHOP_REWRITES };
   },
 
   async redirects() {
     const backendUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1').replace('/api/v1', '');
     return [
       { source: '/admin', destination: `${backendUrl}/admin/`, permanent: false },
+      // Nombres que piden solos los iPhone y algunos navegadores: daban 404.
+      { source: '/:icon(apple-touch-icon-precomposed.png|apple-touch-icon-\\d+x\\d+.png|apple-touch-icon-\\d+x\\d+-precomposed.png)', destination: '/apple-touch-icon.png', permanent: true },
+      { source: '/favicon.png', destination: '/favicon-96x96.png', permanent: true },
       // Modo presentación (ver src/config/presentation.js): todo vuelve a la home.
       // Acá y no en el middleware: una redirección fija no gasta función.
       ...(process.env.NEXT_PUBLIC_HOME_ONLY === 'true'

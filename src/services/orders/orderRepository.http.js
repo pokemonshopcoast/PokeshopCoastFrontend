@@ -1,3 +1,5 @@
+import { LIFE, TAG_ALL } from '@/config/cacheTags';
+import { pageData } from '../http/pageData';
 import { CUSTOMER_TOKEN_HEADER } from '../customer/customerRepository.http';
 
 /**
@@ -28,7 +30,8 @@ export function createHttpOrderRepository(http, { getCustomerToken = async () =>
       body.append('file', file);
       return http.post('/orders/receipt/', body);
     },
-    getPaymentConfig: () => http.get('/payments/config/', { cache: 'no-store' }),
+    // En la ficha, el recargo: cambia con la configuración de la tienda. En el checkout, siempre fresco.
+    getPaymentConfig: () => http.get('/payments/config/', pageData(LIFE.product, TAG_ALL)),
     verifyPayment: (params) => http.post('/payments/verify/', params),
     validateDiscount: (code) => http.post('/payments/validate-discount/', { code }),
     savePendingCheckout: (payload) => http.post('/orders/pending-checkout/', payload),

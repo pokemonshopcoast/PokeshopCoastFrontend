@@ -65,8 +65,9 @@ export function createCatalogService(repository, { pageSize = PAGE_SIZE } = {}) 
     },
 
     getProductsByIds: (ids) => repository.getProductsByIds(ids),
-    getNewArrivals: () => safeList(() => repository.getNewArrivals()),
-    /** Búsqueda para las fotos del megamenú (cacheada unos minutos). */
+    /** Propaga el error: la home queda guardada y no puede guardarse con la sección vacía. */
+    getNewArrivals: () => repository.getNewArrivals(),
+    /** Búsqueda para las fotos del megamenú (guardada con la página). */
     listMenuProducts: (filters) => repository.listMenuProducts(filters),
     getFeatured: () => safeList(() => repository.getFeatured()),
     /** Opciones de los filtros. Si falla, los filtros quedan vacíos pero la tienda sigue. */
