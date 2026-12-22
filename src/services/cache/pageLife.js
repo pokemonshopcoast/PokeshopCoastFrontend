@@ -18,6 +18,21 @@ export async function shortenPageLife() {
 /** Marca de "no cargó" (distinta de "cargó vacío"). */
 export const FAILED = Symbol('failed');
 
+/** En el build no espera nadie y el backend recibe miles de pedidos: un 5xx pasajero se vuelve a pedir. */
+const BUILD_RETRIES_MS = [2000, 5000, 10000];
+
+async function withBuildRetries(load) {
+  const waits = process.env.NEXT_PHASE === 'phase-production-build' ? BUILD_RETRIES_MS : [];
+  for (const wait of waits) {
+    try {
+      return await load();
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+  }
+  return load();
+}
+
 /**
  * Carga un dato de una página guardada. Si el backend no responde devuelve FAILED: la página
  * muestra su esqueleto (KeepLoading reintenta) y dura un minuto. No se propaga el error
@@ -25,7 +40,7 @@ export const FAILED = Symbol('failed');
  */
 export async function loadForPage(name, load) {
   try {
-    return await load();
+    return await withBuildRetries(load);
   } catch (error) {
     console.error(`[página] no se pudo cargar "${name}":`, error?.message || error);
     await shortenPageLife();
