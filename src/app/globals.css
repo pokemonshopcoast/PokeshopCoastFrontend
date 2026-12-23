@@ -1574,7 +1574,7 @@ body {
   align-items: center;
   gap: 6px;
 }
-.trait-badge img {
+.trait-badge__icon {
   display: block;
   width: 18px;
   height: 18px;
@@ -1613,7 +1613,7 @@ body {
     background: rgb(255 255 255 / 0.96);
     box-shadow: 0 2px 8px rgb(0 0 0 / 0.16);
   }
-  .product-item:hover .trait-badges:not(.trait-badges--labeled) .trait-badge img {
+  .product-item:hover .trait-badges:not(.trait-badges--labeled) .trait-badge__icon {
     box-shadow: none;
   }
   .product-item:hover .trait-badges:not(.trait-badges--labeled) .trait-badge__label {
@@ -1654,7 +1654,7 @@ body {
     height: 16px;
     font-size: 9px;
   }
-  .trait-badges:not(.trait-badges--labeled) .trait-badge img {
+  .trait-badges:not(.trait-badges--labeled) .trait-badge__icon {
     width: 16px;
     height: 16px;
   }
@@ -1672,7 +1672,7 @@ body {
   text-transform: uppercase;
   color: theme('colors.coast.ink');
 }
-.trait-badges--labeled .trait-badge img {
+.trait-badges--labeled .trait-badge__icon {
   box-shadow: none;
 }
 .product-item__quick {

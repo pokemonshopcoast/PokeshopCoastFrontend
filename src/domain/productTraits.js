@@ -3,13 +3,14 @@
  * `signed`, `stamped`, `freshly_opened`). Mismas etiquetas que el backend.
  */
 
+// `flag` e `icon` son nombres de app/sprites.css (ver components/ui/Sprite.jsx).
 export const LANGUAGES = Object.freeze({
-  en: { label: 'Inglés', flag: '/flags/flag-en.svg' },
-  es: { label: 'Español', flag: '/flags/flag-es.svg' },
-  pt: { label: 'Portugués', flag: '/flags/flag-br.svg' },
-  ja: { label: 'Japonés', flag: '/flags/flag-jp.svg' },
+  en: { label: 'Inglés', flag: 'flag-en' },
+  es: { label: 'Español', flag: 'flag-es' },
+  pt: { label: 'Portugués', flag: 'flag-pt' },
+  ja: { label: 'Japonés', flag: 'flag-ja' },
   // focus: qué parte de la bandera queda en el círculo (la china tiene las estrellas arriba a la izquierda).
-  zh: { label: 'Chino', flag: '/flags/flag-cn.svg', focus: '18% 30%' },
+  zh: { label: 'Chino', flag: 'flag-zh', focus: '18% 30%' },
 });
 
 export const languageOf = (product) => {
@@ -54,20 +55,20 @@ export const attributesOf = (product) =>
 
 /**
  * Insignias con ícono (como TCG Fans): solo las que aplican a la carta.
- * Mismos íconos que la carga de stock del admin (public/insignias).
+ * Mismos íconos que la carga de stock del admin.
  */
 const ATTRIBUTE_ICONS = {
-  altered: '/insignias/alterada.svg',
-  signed: '/insignias/firmada.svg',
-  stamped: '/insignias/estampada.svg',
-  freshly_opened: '/insignias/recien_abierta.svg',
+  altered: 'trait-altered',
+  signed: 'trait-signed',
+  stamped: 'trait-stamped',
+  freshly_opened: 'trait-freshly_opened',
 };
 
 export function traitBadgesOf(product) {
   const finish = product?.finish || '';
   const badges = [];
-  if (finish === 'Reverse Holofoil') badges.push({ key: 'reverse', label: 'Reverse Holo', icon: '/insignias/reverse.svg' });
-  if (finish.startsWith('1st Edition')) badges.push({ key: '1st', label: '1st Edition', icon: '/insignias/primera.svg' });
+  if (finish === 'Reverse Holofoil') badges.push({ key: 'reverse', label: 'Reverse Holo', icon: 'trait-reverse' });
+  if (finish.startsWith('1st Edition')) badges.push({ key: '1st', label: '1st Edition', icon: 'trait-1st' });
   ATTRIBUTES.forEach(([field, label]) => {
     if (product?.[field]) badges.push({ key: field, label, icon: ATTRIBUTE_ICONS[field] });
   });

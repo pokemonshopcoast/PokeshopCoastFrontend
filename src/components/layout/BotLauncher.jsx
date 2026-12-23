@@ -1,11 +1,12 @@
 'use client';
-/* eslint-disable @next/next/no-img-element -- poses del bicho: webp chicos, todos a la vez para cambiar sin parpadeo */
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useState } from 'react';
+import Sprite from '@/components/ui/Sprite';
 
 /**
  * Botón flotante del asistente: el bicho (base en curva) va cambiando de pose
  * con corte seco y un mini salto (un fundido mostraba dos poses encimadas).
+ * Las poses salen de una sola imagen (sprites.css): un pedido en vez de cinco.
  * Compu: con el mouse encima saluda y ofrece ayuda (CSS).
  * Clic o toque: abre/cierra el chat. El chat se descarga recién la primera vez
  * que se abre, así no pesa en la carga de la tienda.
@@ -25,8 +26,6 @@ const SEQUENCE = [
   ['neutral', 1200],
   ['guino', 500],
 ];
-
-const src = (pose) => `/bot/bicho-${pose}.webp`;
 
 export default function BotLauncher() {
   const [step, setStep] = useState(0);
@@ -65,18 +64,9 @@ export default function BotLauncher() {
           onClick={() => setOpen((v) => !v)}
         >
           {POSES.map((pose) => (
-            <img
-              key={pose}
-              src={src(pose)}
-              alt=""
-              aria-hidden="true"
-              width={224}
-              height={182}
-              decoding="async"
-              className={`bot-float__pose${pose === current ? ' is-on' : ''}`}
-            />
+            <Sprite key={pose} name="bicho" className={`sprite--bicho-${pose} bot-float__pose${pose === current ? ' is-on' : ''}`} />
           ))}
-          <img src={src('hola')} alt="" aria-hidden="true" width={224} height={182} className="bot-float__pose bot-float__wave" />
+          <Sprite name="bicho" className="sprite--bicho-hola bot-float__pose bot-float__wave" />
         </button>
       </div>
     </>

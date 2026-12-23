@@ -1,6 +1,7 @@
 'use client';
 import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
+import Sprite from '@/components/ui/Sprite';
 
 const normalize = (text) => (text || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -101,8 +102,7 @@ export default function LotCards({ cards = [] }) {
                 <td className="px-3 py-2">
                   {card.language ? (
                     <span className="inline-flex items-center gap-1.5">
-                      {/* eslint-disable-next-line @next/next/no-img-element -- bandera svg */}
-                      <img src={card.language.flag} alt="" width={16} height={16} className="h-4 w-4 rounded-full object-cover" style={{ objectPosition: card.language.focus || 'center' }} />
+                      <Sprite name={card.language.flag} className="h-4 w-4 rounded-full" style={{ backgroundPosition: card.language.focus }} />
                       {card.language.label}
                     </span>
                   ) : (

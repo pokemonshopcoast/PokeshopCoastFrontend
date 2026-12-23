@@ -52,14 +52,14 @@ describe('<ProductCard />', () => {
   it('1st Edition, firmada, etc. van como insignias con ícono; el subtítulo queda para el set', () => {
     render(<ProductCard product={bySlug('lugia-009-neo-genesis-1st-edition')} />);
     expect(screen.getByText('Neo Genesis')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: '1st Edition' })).toHaveAttribute('src', '/insignias/primera.svg');
-    expect(screen.getByRole('img', { name: 'Firmada' })).toHaveAttribute('src', '/insignias/firmada.svg');
+    expect(screen.getByRole('img', { name: '1st Edition' })).toHaveClass('sprite--trait-1st');
+    expect(screen.getByRole('img', { name: 'Firmada' })).toHaveClass('sprite--trait-signed');
     expect(screen.queryByRole('img', { name: 'Reverse Holo' })).not.toBeInTheDocument();
   });
 
   it('con más de dos insignias suma un "+N" para celular (las demás siguen en el HTML)', async () => {
     const { TraitBadges } = await import('@/components/product/ProductBadges');
-    const badges = ['reverse', 'signed', 'stamped', 'altered'].map((key) => ({ key, label: key, icon: `/${key}.svg` }));
+    const badges = ['reverse', 'signed', 'stamped', 'altered'].map((key) => ({ key, label: key, icon: `trait-${key}` }));
     const { container } = render(<TraitBadges badges={badges} />);
     expect(container.querySelectorAll('.trait-badge')).toHaveLength(4);
     expect(container.querySelectorAll('.trait-badge.is-extra')).toHaveLength(2);

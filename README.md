@@ -85,6 +85,10 @@ tocar una duración y `config/shopRoutes.js` para los filtros de `/tienda`.
 Después de cada `npm run build`, `/`, `/tienda` y `/tienda/[slug]` tienen que salir como ○ o ●, nunca ƒ.
 Lo que las vuelve ƒ: `cookies()`, `headers()`, `searchParams` o un fetch `no-store` en la página o el layout.
 
+Cada archivo que baja una visita también cuenta (pedidos al CDN). Por eso banderas, insignias y logo van
+dentro de `app/sprites.css` (`components/ui/Sprite.jsx`), el bicho es una sola imagen, el JS y el CSS de la
+tienda se juntan en `next.config.mjs` y no se usa `/_next/image`. Nada nuevo en `/public` que cargue en todas las páginas.
+
 ## Paleta
 
 Tokens en `tailwind.config.js` (`coast.*`): crema `#F7F1E6`, arena `#E8D8BC`, blanco, gris `#2F2D2C`/`#6F6963`,

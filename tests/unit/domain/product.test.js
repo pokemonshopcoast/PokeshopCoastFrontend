@@ -39,7 +39,7 @@ describe('productView', () => {
   });
 
   it('resuelve el idioma con bandera', () => {
-    expect(productView(bySlug('mew-ex-151-151-jp')).language).toMatchObject({ code: 'ja', flag: '/flags/flag-jp.svg' });
+    expect(productView(bySlug('mew-ex-151-151-jp')).language).toMatchObject({ code: 'ja', flag: 'flag-ja' });
   });
 
   it('acepta category/condition como string (serializers viejos)', () => {

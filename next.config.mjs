@@ -1,20 +1,3 @@
-/**
- * Hosts de donde salen las imágenes de producto: el backend (en local sirve
- * /media/ desde disco) y el dominio público del bucket de R2 en producción
- * (NEXT_PUBLIC_MEDIA_URL, ej: https://media.pokeshopcoast.com).
- */
-function imageHost(url, pathname) {
-  try {
-    const { protocol, hostname, port } = new URL(url);
-    return { protocol: protocol.replace(':', ''), hostname, port, pathname };
-  } catch {
-    return null;
-  }
-}
-
-const backendOrigin = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1').replace(/\/api\/v1\/?$/, '');
-const mediaHosts = [imageHost(backendOrigin, '/media/**'), imageHost(process.env.NEXT_PUBLIC_MEDIA_URL, '/**')].filter(Boolean);
-
 import { SHOP_REWRITES } from './src/config/shopRoutes.js';
 
 /**
@@ -25,11 +8,28 @@ import { SHOP_REWRITES } from './src/config/shopRoutes.js';
 const BROWSER_CACHE = 'public, max-age=604800, stale-while-revalidate=86400';
 const staticHeaders = [
   '/:file(favicon.ico|favicon-96x96.png|apple-touch-icon.png|web-app-manifest-192x192.png|web-app-manifest-512x512.png|site.webmanifest)',
-  '/:folder(bot|brand|brands|flags|hero|insignias|maintenance|payments|products)/:path*',
+  '/:folder(brand|brands|hero|maintenance|payments|products)/:path*',
 ].map((source) => ({ source, headers: [{ key: 'Cache-Control', value: BROWSER_CACHE }] }));
 
 // Una por build; los procesos hijos del build la heredan (ver services/http/pageData.js).
 process.env.DATA_VERSION ??= String(Date.now());
+
+/**
+ * Por defecto Next parte el código en ~18 JS y 2 CSS por página, y Vercel cuenta cada archivo
+ * como un pedido. Lo que comparten las páginas de la tienda va en un solo JS, y el CSS en uno.
+ */
+const SHOP_CHUNK = /^app\/(layout|error|not-found|page|tienda\/.+|outlet\/.+)$/;
+function joinFiles(cacheGroups) {
+  cacheGroups.shop = {
+    name: 'tienda',
+    chunks: (chunk) => SHOP_CHUNK.test(chunk.name || ''),
+    test: (module) => !module.type?.startsWith('css'),
+    minChunks: 2,
+    priority: 35,
+    enforce: true,
+  };
+  cacheGroups.styles = { name: 'estilos', type: 'css/mini-extract', chunks: 'all', priority: 50, enforce: true };
+}
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -39,19 +39,13 @@ const nextConfig = {
   // mucho. Una página que tarda más de staticPageGenerationTimeout se reintenta.
   experimental: { cpus: 2, staticGenerationMaxConcurrency: 4, staticGenerationRetryCount: 3 },
 
-  images: {
-    // Lista blanca explícita (mismo criterio que Crack): con `hostname: '**'`
-    // /_next/image queda como proxy abierto y cualquiera quema la cuota.
-    remotePatterns: [
-      // Catálogo y fotos de producto: backend (local) y bucket público de R2.
-      ...mediaHosts,
-      // Imágenes de producto subidas desde el admin (mismo servicio de carga que Crack/Delta).
-      { protocol: 'https', hostname: 'res.cloudinary.com' },
-      // Imágenes de los mocks de cartas. Se puede borrar cuando se conecte el backend.
-      { protocol: 'https', hostname: 'images.pokemontcg.io' },
-    ],
-    formats: ['image/webp'],
-    minimumCacheTTL: 31536000,
+  // Sin el optimizador de Vercel (/_next/image): tiene cupo propio y cada tamaño es otro pedido.
+  // Las fotos de producto salen del bucket, que ya las guarda en tres tamaños (domain/images.js).
+  images: { unoptimized: true },
+
+  webpack: (config, { dev, isServer }) => {
+    if (!dev && !isServer) joinFiles(config.optimization.splitChunks.cacheGroups);
+    return config;
   },
 
   async headers() {

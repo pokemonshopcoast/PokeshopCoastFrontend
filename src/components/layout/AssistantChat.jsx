@@ -1,8 +1,9 @@
 'use client';
-/* eslint-disable @next/next/no-img-element -- miniaturas del CDN y el avatar del bicho, ya optimizados */
+/* eslint-disable @next/next/no-img-element -- miniaturas del bucket, ya optimizadas */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from '@/components/ui/Link';
+import Sprite from '@/components/ui/Sprite';
 import { formatPrice } from '@/domain/money';
 import {
   ASSISTANT_MAX_LENGTH,
@@ -86,7 +87,7 @@ export default function AssistantChat({ onClose }) {
   return (
     <section className="assistant" role="dialog" aria-modal="false" aria-label="Asistente de PokeShop">
       <header className="assistant__head">
-        <img className="assistant__avatar" src="/bot/bicho-neutral.webp" alt="" width={224} height={182} />
+        <Sprite name="bicho" className="assistant__avatar" />
         <div className="assistant__title">
           <strong>Asistente PokeShop</strong>
           <span>Encontrá tu carta o producto</span>

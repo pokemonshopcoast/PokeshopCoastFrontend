@@ -5,6 +5,7 @@ import { getServices } from '@/services/container';
 import { listProductSlugs } from '@/seo/productSlugs';
 import { FAILED, loadForPage, shortenPageLife } from '@/services/cache/pageLife';
 import KeepLoading from '@/components/ui/KeepLoading';
+import Sprite from '@/components/ui/Sprite';
 import { ProductDetailSkeleton } from '@/components/product/ProductSkeletons';
 import { defaultDescription, productView } from '@/domain/product';
 import ProductGallery from '@/components/product/ProductGallery';
@@ -124,8 +125,7 @@ export default async function ProductPage({ params }) {
 
           {view.language && view.languageSentence && (
             <p className="mt-4 flex items-center gap-3 text-[12px] font-bold uppercase tracking-[0.06em]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={view.language.flag} alt="" width={28} height={28} className="h-7 w-7 rounded-full object-cover shadow-sm ring-1 ring-black/10" style={{ objectPosition: view.language.focus || 'center' }} />
+              <Sprite name={view.language.flag} className="h-7 w-7 rounded-full shadow-sm ring-1 ring-black/10" style={{ backgroundPosition: view.language.focus }} />
               {view.languageSentence}
             </p>
           )}

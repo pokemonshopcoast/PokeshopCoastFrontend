@@ -1,3 +1,5 @@
+import Sprite from '@/components/ui/Sprite';
+
 /**
  * Badges del producto. Mismo formato que el `.badge-box` del tema (caja recta,
  * Roboto Condensed bold itálica, mayúsculas). Los estados de la carta
@@ -76,8 +78,7 @@ export function TraitBadges({ badges, withLabel = false }) {
     <span className={`trait-badges ${withLabel ? 'trait-badges--labeled' : ''}`}>
       {badges.map((b, i) => (
         <span key={b.key} className={`trait-badge ${i >= MOBILE_VISIBLE ? 'is-extra' : ''}`} title={b.label}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={b.icon} alt={withLabel ? '' : b.label} width={18} height={18} />
+          <Sprite name={b.icon} label={withLabel ? '' : b.label} className="trait-badge__icon" />
           {/* En la card: el nombre aparece al pasar el mouse (solo PC, ver globals.css). */}
           {withLabel ? <span>{b.label}</span> : <span className="trait-badge__label" aria-hidden="true">{b.label}</span>}
         </span>
@@ -106,17 +107,7 @@ export function HolofoilTag({ show }) {
 
 export function LanguageFlag({ language }) {
   if (!language) return null;
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={language.flag}
-      alt={language.label}
-      title={language.label}
-      width={24}
-      height={18}
-      className="h-[16px] w-[22px] object-cover shadow-sm ring-1 ring-black/10"
-    />
-  );
+  return <Sprite name={language.flag} label={language.label} className="h-[16px] w-[22px] shadow-sm ring-1 ring-black/10" />;
 }
 
 const STOCK = {

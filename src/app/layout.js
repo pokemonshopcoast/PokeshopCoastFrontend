@@ -1,4 +1,5 @@
 import localFont from 'next/font/local';
+import './sprites.css';
 import './globals.css';
 import { SITE, TOP_BANNER_MESSAGE } from '@/config/site';
 import { GOOGLE_SITE_VERIFICATION, SHARE_IMAGE, openGraph } from '@/config/seo';
@@ -30,20 +31,23 @@ import { isAlwaysOpen } from '@/config/alwaysOpen';
 // Mismas familias que unsobremas.com (Wappalyzer → Google Font API).
 // Archivos propios (src/app/fonts): con next/font/google cada build los bajaba de
 // Google, y cuando Google cambió el formato de una URL el deploy falló.
+// Roboto y Roboto Condensed salen del MISMO archivo variable (un pedido en vez de cuatro):
+// cada peso va declarado aparte para que se vea igual que con los archivos sueltos.
 const roboto = localFont({
   src: [
-    { path: './fonts/roboto-400.woff2', weight: '400', style: 'normal' },
-    { path: './fonts/roboto-500.woff2', weight: '500', style: 'normal' },
-    { path: './fonts/roboto-700.woff2', weight: '700', style: 'normal' },
+    { path: './fonts/roboto-variable.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/roboto-variable.woff2', weight: '500', style: 'normal' },
+    { path: './fonts/roboto-variable.woff2', weight: '700', style: 'normal' },
   ],
   variable: '--font-roboto',
   display: 'swap',
 });
 const robotoCondensed = localFont({
   src: [
-    { path: './fonts/roboto-condensed-700.woff2', weight: '700', style: 'normal' },
+    { path: './fonts/roboto-variable.woff2', weight: '700', style: 'normal' },
     { path: './fonts/roboto-condensed-700-italic.woff2', weight: '700', style: 'italic' },
   ],
+  declarations: [{ prop: 'font-stretch', value: '75%' }],
   variable: '--font-roboto-condensed',
   display: 'swap',
 });

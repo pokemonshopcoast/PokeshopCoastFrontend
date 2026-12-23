@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import Sprite from '@/components/ui/Sprite';
 import { BRAND_MARQUEE_ITEMS } from '@/config/home';
 
 /** Destello de 4 puntas que separa cada frase (propio, sin marcas de terceros). */
@@ -15,7 +15,7 @@ function Group({ hidden = false }) {
   return (
     <ul className="marquee__group" aria-hidden={hidden || undefined}>
       <li className="marquee__item marquee__brand">
-        <Image src="/brand/pokeshop-logo.png" alt="" width={190} height={192} sizes="40px" className="marquee__logo" />
+        <Sprite name="logo" className="marquee__logo" />
         <span className="marquee__wordmark">
           <span className="marquee__name">PokeShop</span>
           <span className="marquee__name-sub">Coast</span>
