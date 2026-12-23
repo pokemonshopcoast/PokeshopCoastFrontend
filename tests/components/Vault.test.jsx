@@ -39,7 +39,6 @@ describe('<VaultSection />', () => {
     render(<VaultSection />);
     expect(await screen.findByRole('button', { name: 'Pagar $15.000' })).toBeInTheDocument();
     expect(screen.getByText('Claim del 20/12')).toBeInTheDocument();
-    expect(screen.getByText(/no se ve el monto/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Charizard ex' })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('link', { name: /lugia/i })).toHaveAttribute('href', '/cuenta/pedidos/PSC-1');
     // Lo impago no se puede elegir para mandar.

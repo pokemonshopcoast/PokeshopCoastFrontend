@@ -88,13 +88,14 @@ export default function PayClaims({ lots: initialLots, onSent, onClose }) {
 
         {loading ? <Skeleton className="mt-5 h-52 w-full" /> : config?.transfer?.alias || config?.transfer?.cbu ? <TransferData transfer={config.transfer} /> : (
           <div className="mt-5 border border-coast-line p-5 text-[14px]">
-            <p>Pedinos los datos para transferir por WhatsApp y subí el comprobante acá.</p>
+            <p>Pedinos los datos para transferir por WhatsApp.</p>
             <Button href={whatsappLink('Hola! Quiero pagar mis claims, ¿me pasás los datos para transferir?')} variant="outline" size="sm" className="mt-3" target="_blank" rel="noopener noreferrer">Pedir los datos</Button>
           </div>
         )}
 
         <section className="mt-5" aria-label="Comprobante">
-          <p className="mb-3 text-[14px] font-bold">Subí el comprobante</p>
+          <p className="mb-3 text-[14px] font-bold">Si transferiste, subí el comprobante</p>
+          <p className="-mt-2 mb-3 text-[13px] text-uns-muted">¿Ya nos pagaste de otra forma? No hace falta que subas nada.</p>
           <ReceiptPicker receipt={receipt} onPick={pickReceipt} disabled={sending} />
         </section>
       </div>

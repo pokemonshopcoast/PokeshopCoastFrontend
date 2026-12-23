@@ -25,7 +25,6 @@ function Lot({ lot }) {
         <span className="whitespace-nowrap font-heading text-[20px] font-bold">{formatPrice(lot.total)}</span>
         <ChevronDown size={16} className={`shrink-0 text-coast-mist transition-transform duration-300 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
-      {lot.rejection && <p className="mx-3.5 mb-3.5 bg-coast-red-soft/50 px-3 py-2 text-[13px] text-coast-red-dark md:mx-5">Mandanos otro comprobante: {lot.rejection}</p>}
       {open && (
         <ul className="space-y-2.5 border-t border-uns-hairline bg-uns-bg p-3.5 md:px-5">
           {lot.cards.map((card) => (
