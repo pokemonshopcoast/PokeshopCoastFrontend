@@ -27,12 +27,12 @@ function Thanks({ onClose }) {
   );
 }
 
-export default function PayClaims({ lots: initialLots, onSent, onClose }) {
+export default function PayClaims({ lots: initialLots, initial, onSent, onClose }) {
   const ref = useRef(null);
   // Al mandar el comprobante dejan de estar «por pagar»: acá se siguen viendo los mismos.
   const [lots] = useState(initialLots);
   const [sent, setSent] = useState(false);
-  const [chosen, setChosen] = useState(() => lots.map((lot) => lot.id));
+  const [chosen, setChosen] = useState(initial);
   const [sending, setSending] = useState(false);
   const { receipt, pickReceipt } = useReceipt();
   const { data: config, loading } = useAsync(() => getServices().orders.getPaymentConfig(), []);

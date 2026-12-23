@@ -4060,17 +4060,58 @@ html.promo-banner-lock body { overflow: hidden !important; }
   border: 2px solid #fff; border-radius: 50%; background: rgb(47 45 44 / .45); color: transparent; transition: background-color .2s, transform .2s var(--ease-soft);
 }
 .vault-card.is-selected .vault-card__check { background: theme('colors.coast.red-dark'); color: #fff; transform: scale(1.1); }
+/* Cada claim, un renglón: columnas de ancho fijo para que nada quede en escalera. */
+.vault-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; }
+.vault-head h2 { font-family: theme('fontFamily.heading'); font-size: 22px; font-weight: 700; line-height: 1.1; }
+.vault-head p { flex-basis: 100%; font-size: 14px; color: theme('colors.uns.muted'); }
+.claim-check { width: 20px; height: 20px; flex: none; margin: 0; accent-color: theme('colors.coast.ink'); cursor: pointer; }
+.claim-check:focus-visible { outline: 2px solid theme('colors.coast.ink'); outline-offset: 2px; }
+.claim-all { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 14px; border-bottom: 1px solid theme('colors.uns.hairline'); background: theme('colors.uns.bg'); font-size: 14px; font-weight: 600; cursor: pointer; }
+.claim-row__check { display: flex; width: 48px; flex: none; align-items: center; justify-content: center; }
+label.claim-row__check { cursor: pointer; }
+.claim-row {
+  display: grid; min-width: 0; flex: 1; grid-template-columns: minmax(0, 1fr) auto 18px; align-items: center; gap: 4px 12px; padding: 14px 14px 14px 0; text-align: left;
+}
+.claim-row__photos { display: none; }
+.claim-row__title { min-width: 0; }
+.claim-row__status { grid-area: 2 / 1; min-width: 0; }
+.claim-row__status:empty { display: none; }
+.claim-row__amount, .claim-row__arrow { grid-row: 1 / span 2; }
+.claim-row__amount { font-family: theme('fontFamily.heading'); font-size: 19px; font-weight: 700; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.claim-row__arrow { color: theme('colors.coast.mist'); transition: transform .3s var(--ease-soft); }
+.claim-row:focus-visible { outline: 2px solid theme('colors.coast.ink'); outline-offset: -2px; }
+@media (min-width: 640px) {
+  .claim-row { grid-template-columns: 72px minmax(0, 1fr) 124px 112px 18px; gap: 16px; padding-right: 20px; }
+  .claim-row__photos { display: flex; }
+  .claim-row__photos > * { flex: none; }
+  .claim-row__photos > * + * { margin-left: -24px; }
+  .claim-row__status, .claim-row__amount, .claim-row__arrow { grid-area: auto; }
+  .claim-row__status:empty { display: block; }
+}
+@media (min-width: 768px) {
+  .vault-head h2 { font-size: 28px; }
+  .claim-all { padding: 0 20px; gap: 18px; }
+  .claim-row__check { width: 60px; }
+}
+@media (hover: hover) and (pointer: fine) { .claim-row:hover { background: theme('colors.uns.bg'); } }
+
+/* La barra va arriba del contenido y debajo del encabezado, los avisos y los carteles. */
 .vault-bar {
-  position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 22px; padding: 12px;
+  position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 30; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 8px; margin-top: 16px; padding: 12px;
   border: 1px solid theme('colors.coast.line'); border-radius: 16px; background: #fff; box-shadow: 0 10px 30px rgb(47 45 44 / .16); animation: account-enter .3s var(--ease-soft) both;
 }
-/* Con la barra a la vista, los flotantes suben para no taparla. */
-@media (max-width: 1023px) {
-  body:has(.vault-bar) .wa-float { bottom: calc(118px + env(safe-area-inset-bottom)); }
-  body:has(.vault-bar) .bot-float { bottom: calc(184px + env(safe-area-inset-bottom)); }
+.vault-bar p { grid-column: 1 / -1; font-size: 14px; font-weight: 700; }
+.vault-bar > a { padding-left: 4px; padding-right: 4px; white-space: nowrap; }
+@media (max-width: 379px) { .vault-bar > a { font-size: 11px; letter-spacing: .02em; } }
+@media (min-width: 640px) {
+  .vault-bar { grid-template-columns: minmax(0, 1fr) auto auto; padding: 12px 12px 12px 20px; }
+  .vault-bar p { grid-column: auto; }
+  .vault-bar > a { padding-left: 20px; padding-right: 20px; }
 }
-@media (min-width: 1024px) {
-  body:has(.vault-bar) .wa-float { bottom: 100px; }
-  body:has(.vault-bar) .bot-float { bottom: 166px; }
-}
+/* Los montos y las casillas llegan hasta el borde: acá los flotantes taparían algo. La ayuda está al pie. */
+body:has(.vault-page) :is(.wa-float, .bot-float, .social-rail) { display: none; }
+/* El aviso de cookies tampoco: en la compu entra en la columna del menú; en el celu, la barra se apoya arriba. */
+@media (min-width: 1024px) { body:has(.vault-page) .cookie-banner { width: 300px; } }
+@media (max-width: 1023px) { body:has(.cookie-banner) .vault-bar { bottom: calc(154px + env(safe-area-inset-bottom)); } }
+@media (min-width: 640px) and (max-width: 1023px) { body:has(.cookie-banner) .vault-bar { bottom: 190px; } }
 @media (prefers-reduced-motion: reduce) { .vault-bar { animation: none; } .vault-card__art, .vault-card__check { transition: none; } }

@@ -24,14 +24,15 @@ export const MOCK_VAULT = Object.freeze({
 });
 
 export function createMockVaultRepository(vault = MOCK_VAULT) {
+  const { handles = [] } = vault;
   let { lots } = vault;
   return {
-    get: async () => ({ lots }),
+    get: async () => ({ handles, lots }),
     async sendReceipt(lotIds) {
       lots = lots.map((lot) => (lotIds.includes(lot.id)
         ? { ...lot, status: 'review', has_receipt: true, cards: lot.cards.map((c) => ({ ...c, status: 'review' })) }
         : lot));
-      return { lots };
+      return { handles, lots };
     },
   };
 }

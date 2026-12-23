@@ -45,16 +45,19 @@ describe('<VaultSection />', () => {
     expect(screen.queryByRole('button', { name: 'Mew ex' })).toBeNull();
   });
 
-  it('un toque suma la carta al envío; «Elegir todas» y «Quitar todas»', async () => {
+  it('un toque suma la carta al envío; «Elegir todas» las marca y las saca', async () => {
     render(<VaultSection />);
     fireEvent.click(await screen.findByRole('button', { name: 'Pikachu' }));
     expect(selection()).toEqual([12]);
     const bar = screen.getByRole('status');
     expect(within(bar).getByRole('link', { name: 'Elegir envío' })).toHaveAttribute('href', '/checkout');
     expect(within(bar).getByRole('link', { name: 'Sumar productos' })).toHaveAttribute('href', '/tienda');
-    fireEvent.click(screen.getByRole('button', { name: 'Elegir todas' }));
+    const all = screen.getByRole('checkbox', { name: 'Elegir todas' });
+    expect(all.indeterminate).toBe(true);
+    fireEvent.click(all);
     expect(selection()).toEqual([11, 12]);
-    fireEvent.click(screen.getByRole('button', { name: 'Quitar todas' }));
+    expect(all).toBeChecked();
+    fireEvent.click(all);
     expect(selection()).toEqual([]);
     expect(screen.queryByRole('status')).toBeNull();
   });
@@ -69,18 +72,43 @@ describe('<VaultSection />', () => {
     expect(within(button).getAllByText('Mew ex')).toHaveLength(2);
   });
 
-  it('agrupa por claim y deja elegir uno entero', async () => {
+  it('marca claims enteros, varios juntos, o carta por carta', async () => {
     const paid = MOCK_VAULT.lots[2];
     const newer = { ...paid, id: 9, date: '2026-12-18', cards: [{ ...paid.cards[0], id: 91, name: 'Mewtwo' }, { ...paid.cards[0], id: 92, name: 'Gengar' }] };
     use(createMockVaultRepository({ lots: [paid, newer] }));
     render(<VaultSection />);
-    const claims = await screen.findAllByRole('region', { name: /^Claim del/ });
-    expect(claims.map((region) => region.getAttribute('aria-label'))).toEqual(['Claim del 18/12', 'Claim del 06/12']);
+    const checks = await screen.findAllByRole('checkbox', { name: /^Elegir claim/ });
+    expect(checks.map((check) => check.getAttribute('aria-label'))).toEqual(['Elegir claim del 18/12', 'Elegir claim del 06/12']);
+    // Con varios vienen cerrados: se marcan sin abrirlos.
+    expect(screen.queryByRole('button', { name: 'Pikachu' })).toBeNull();
+    fireEvent.click(checks[0]);
+    fireEvent.click(checks[1]);
+    expect(selection()).toEqual([91, 92, 11, 12]);
+    fireEvent.click(checks[0]);
+    fireEvent.click(screen.getByRole('button', { name: /Claim del 06\/12/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Pikachu' }));
-    fireEvent.click(within(claims[0]).getByRole('button', { name: 'Elegir claim' }));
-    expect(selection()).toEqual([12, 91, 92]);
-    fireEvent.click(within(claims[0]).getByRole('button', { name: 'Quitar claim' }));
-    expect(selection()).toEqual([12]);
+    expect(selection()).toEqual([11]);
+    expect(checks[1].indeterminate).toBe(true);
+    expect(screen.getByText('Van 1 de 2')).toBeInTheDocument();
+  });
+
+  it('destilda lo que paga después y el total acompaña', async () => {
+    render(<VaultSection />);
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Elegir claim del 13/12' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pagar $10.000' }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByRole('checkbox', { name: /13\/12/ })).not.toBeChecked();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Volver' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Elegir claim del 20/12' }));
+    expect(screen.getByRole('button', { name: 'Elegí qué pagar' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Pagar todos juntos' }));
+    expect(screen.getByRole('button', { name: 'Pagar $15.000' })).toBeEnabled();
+  });
+
+  it('dice con qué nombre claimea', async () => {
+    use(createMockVaultRepository({ ...MOCK_VAULT, handles: ['tomi3778', 'tomas3778'] }));
+    render(<VaultSection />);
+    expect(await screen.findByText('tomi3778 y tomas3778')).toBeInTheDocument();
   });
 
   it('una carta elegida que ya salió en otro pedido se saca sola', async () => {
@@ -128,6 +156,7 @@ describe('<VaultSection />', () => {
     use(createMockVaultRepository({ lots: [] }));
     const { unmount } = render(<VaultSection />);
     expect(await screen.findByText('Todavía no tenés cartas')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Cargar mi celu' })).toHaveAttribute('href', '/cuenta/perfil');
     unmount();
     const get = vi.fn().mockRejectedValueOnce(new Error('Se cortó')).mockResolvedValue(MOCK_VAULT);
     use({ get });
