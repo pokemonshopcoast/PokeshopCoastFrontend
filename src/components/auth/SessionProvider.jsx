@@ -39,7 +39,7 @@ export function SessionProvider({ children, services = getServices() }) {
         setProfile(null);
         setStatus('anonymous');
         // Las cartas del vault son de la cuenta que salió.
-        useCartStore.getState().keepVault([]);
+        useCartStore.getState().syncVault([]);
         return;
       }
       setUser(session.user);

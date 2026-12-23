@@ -1,38 +1,55 @@
 /**
  * Vault: las cartas claimeadas por WhatsApp de un comprador (GET /vault/).
  *
- * Un lote = lo que claimeó un día. Se paga entero; pago, sus cartas quedan
- * disponibles para mandarlas cuando quiera, solas o con productos de la tienda.
+ * Una claim = lo que se llevó un día. Se abona entera y se envía entera (nunca una
+ * carta suelta), sola o con productos de la tienda. El backend valida lo mismo.
  */
 import { toNumber } from './money';
 
 export const LOT_STATUS = Object.freeze({
-  pending: { label: 'Falta pagar', tone: 'muted' },
+  pending: { label: 'Pendiente', tone: 'muted' },
   due_soon: { label: 'Por vencer', tone: 'amber' },
-  overdue: { label: 'Vencido', tone: 'red' },
+  overdue: { label: 'Vencida', tone: 'red' },
   review: { label: 'En revisión', tone: 'blue' },
-  paid: { label: 'Pago', tone: 'green' },
+  paid: { label: 'Abonada', tone: 'green' },
 });
 
 export const CARD_STATUS = Object.freeze({
-  in_order: 'En tu pedido',
-  shipped: 'En camino',
+  in_order: 'En preparación',
+  shipped: 'Enviada',
   delivered: 'Entregada',
 });
 
 /** Lo que se guarda en el carrito de una carta elegida para mandar. */
-export const toVaultLine = ({ id, name, detail = '', image_url = '' }) => ({ id, name, detail, image_url });
+export const toVaultLine = ({ id, name, detail = '', image_url = '' }, date) => ({ id, name, detail, image_url, date });
 
 export const availableCards = (lots) => lots.flatMap((lot) => lot.cards).filter((card) => card.status === 'available');
 
-/** Lo disponible, claim por claim (el más nuevo primero): participa en varias subastas por semana. */
-export function claimsToShip(lots = []) {
+/** Cartas sueltas → [{ date, cards }], la claim más nueva primero. `dateOf`: de qué día es cada una. */
+export function groupByClaim(cards, dateOf = (card) => card.date) {
   const byDate = new Map();
-  lots.forEach((lot) => {
-    const cards = availableCards([lot]);
-    if (cards.length) byDate.set(lot.date, [...(byDate.get(lot.date) || []), ...cards]);
-  });
-  return [...byDate].map(([date, cards]) => ({ date, cards })).sort((a, b) => b.date.localeCompare(a.date));
+  cards.forEach((card) => byDate.set(dateOf(card), [...(byDate.get(dateOf(card)) || []), card]));
+  return [...byDate].map(([date, list]) => ({ date, cards: list })).sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/** Las claims abonadas que todavía no se enviaron, con sus cartas listas para el carrito. */
+export const claimsToShip = (lots = []) => groupByClaim(lots.flatMap((lot) => availableCards([lot]).map((card) => toVaultLine(card, lot.date))));
+
+/** Las que ya van en un pedido, claim por claim y pedido por pedido. */
+export function claimsSent(lots = []) {
+  const byOrder = new Map();
+  lots.forEach((lot) => lot.cards.filter((card) => card.status in CARD_STATUS).forEach((card) => {
+    const key = `${lot.date}|${card.order_code}|${card.status}`;
+    if (!byOrder.has(key)) byOrder.set(key, { key, date: lot.date, order_code: card.order_code, status: card.status, cards: [] });
+    byOrder.get(key).cards.push(card);
+  }));
+  return [...byOrder.values()].sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/** Lo elegido, puesto al día: afuera lo que ya no está, y cada claim elegida queda completa. */
+export function syncSelection(selection, lots) {
+  const chosen = new Set(selection.map((card) => card.id));
+  return claimsToShip(lots).filter((claim) => claim.cards.some((card) => chosen.has(card.id))).flatMap((claim) => claim.cards);
 }
 
 /** Todo lo que muestra el vault, separado por lo que se puede hacer con cada cosa. */
@@ -52,14 +69,15 @@ export function summarizeVault(lots = []) {
 /** '2026-12-20' → '20/12', sin pasar por la zona horaria. */
 export const shortDate = (iso) => iso.split('-').slice(1).reverse().join('/');
 
-/** "Pagalo hasta el 27/12" · "Vence mañana" · "Venció el 20/12". */
+/** "Vence el 27/12" · "Vence mañana" · "Venció el 20/12". */
 export function dueText(lot, now = new Date()) {
   const [year, month, day] = lot.due_on.split('-').map(Number);
   const days = Math.round((Date.UTC(year, month - 1, day) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
   if (days < 0) return `Venció el ${shortDate(lot.due_on)}`;
   if (days === 0) return 'Vence hoy';
   if (days === 1) return 'Vence mañana';
-  return `Pagalo hasta el ${shortDate(lot.due_on)}`;
+  return `Vence el ${shortDate(lot.due_on)}`;
 }
 
 export const countCards = (n) => `${n} ${n === 1 ? 'carta' : 'cartas'}`;
+export const countClaims = (n) => `${n} ${n === 1 ? 'claim' : 'claims'}`;

@@ -21,7 +21,7 @@ export default function VaultTeaser() {
       <span className="min-w-0 flex-1">
         <span className="block font-heading text-[20px] font-bold leading-tight md:text-[26px]">Tu vault: {countCards(cards.length)}</span>
         <span className="mt-1 block text-[13px] text-white/75 md:text-[14px]">
-          {owed > 0 ? `Te faltan pagar ${formatPrice(owed)}` : available.length ? 'Pedí el envío cuando quieras' : 'Estamos revisando tu comprobante'}
+          {owed > 0 ? `Tenés ${formatPrice(owed)} pendientes de pago` : available.length ? 'Tus claims abonadas están listas para enviar' : 'Estamos verificando tu comprobante'}
         </span>
       </span>
       <ArrowRight size={20} className="shrink-0 transition-transform duration-300 group-hover:translate-x-1" aria-hidden="true" />

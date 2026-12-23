@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { ChevronDown, Clock } from 'lucide-react';
+import { ChevronDown, Clock, Package } from 'lucide-react';
 import { countCards, shortDate } from '@/domain/vault';
 import { Card } from '@/components/account/ui';
 import Thumb from '@/components/ui/Thumb';
@@ -38,16 +38,17 @@ function Checkbox({ checked, some = false, onChange, label }) {
   );
 }
 
-/** `check`: { checked, some, onChange, label }. Sin casilla es que ya mandó el comprobante. */
-export function ClaimRow({ date, cards, note, status, amount, check, defaultOpen = false, children }) {
-  const [open, setOpen] = useState(defaultOpen);
+/** `check`: { checked, some, onChange }. Sin casilla: ya mandó el comprobante, o ya va en un pedido (`sent`). */
+export function ClaimRow({ date, cards, note, status, amount, check, sent = false, children }) {
+  const [open, setOpen] = useState(false);
+  const Icon = sent ? Package : Clock;
   const title = `Claim del ${shortDate(date)}`;
   return (
     <li aria-label={title}>
       <div className="flex items-stretch">
         {check
-          ? <label className="claim-row__check"><Checkbox {...check} label={`Elegir ${title.toLowerCase()}`} /></label>
-          : <span className="claim-row__check text-coast-mist"><Clock size={18} aria-hidden="true" /></span>}
+          ? <label className="claim-row__check"><Checkbox {...check} label={`Seleccionar la ${title.toLowerCase()}`} /></label>
+          : <span className="claim-row__check text-coast-mist"><Icon size={18} aria-hidden="true" /></span>}
         <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} className="claim-row">
           <span className="claim-row__photos" aria-hidden="true">
             {cards.slice(0, 3).map((card) => <Thumb key={card.id} src={card.image_url} className="h-14 w-10 rounded border-2 border-white bg-uns-stage object-contain" />)}

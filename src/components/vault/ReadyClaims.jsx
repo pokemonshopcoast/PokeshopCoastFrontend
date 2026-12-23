@@ -1,48 +1,45 @@
 'use client';
 import { useCartStore } from '@/store/cartStore';
-import { claimsToShip, countCards } from '@/domain/vault';
+import { claimsToShip, countCards, countClaims } from '@/domain/vault';
 import Button from '@/components/ui/Button';
 import { ClaimList, ClaimRow } from './ClaimList';
-import { SelectableCard } from './VaultCard';
+import { CardGrid } from './VaultCard';
 
-/** Lo pago: se marca el claim entero, varios juntos o carta por carta, y va en un solo envío. */
+/** Lo abonado: cada claim se envía entera; se pueden juntar varias en un solo envío. */
 export default function ReadyClaims({ lots }) {
   const selection = useCartStore((s) => s.vault);
   const setVault = useCartStore((s) => s.setVault);
-  const toggleVault = useCartStore((s) => s.toggleVault);
   const toggleClaim = useCartStore((s) => s.toggleClaim);
   const claims = claimsToShip(lots);
-  const cards = claims.flatMap((claim) => claim.cards);
-  const chosen = new Set(selection.map((card) => card.id));
-  const allChosen = cards.every((card) => chosen.has(card.id));
-  const all = { label: 'Elegir todas', checked: allChosen, some: chosen.size > 0, onChange: () => setVault(allChosen ? [] : cards) };
+  const ids = new Set(selection.map((card) => card.id));
+  const isChosen = (claim) => claim.cards.every((card) => ids.has(card.id));
+  const chosen = claims.filter(isChosen);
+  const allChosen = chosen.length === claims.length;
+  const all = claims.length > 1 && {
+    label: 'Seleccionar todas', checked: allChosen, some: chosen.length > 0,
+    onChange: () => setVault(allChosen ? [] : claims.flatMap((claim) => claim.cards)),
+  };
 
   return (
     <section aria-labelledby="vault-ready">
       <div className="vault-head">
-        <h2 id="vault-ready">Listas para mandar</h2>
-        <p>Marcá los claims que querés recibir juntos y pagás un solo envío.</p>
+        <h2 id="vault-ready">Tus claims abonadas</h2>
+        <p>Seleccioná las que querés recibir. Cada claim se envía completa y podés reunir varias en un mismo envío.</p>
       </div>
       <ClaimList all={all}>
-        {claims.map((claim) => {
-          const count = claim.cards.filter((card) => chosen.has(card.id)).length;
-          const whole = count === claim.cards.length;
-          return (
-            <ClaimRow
-              key={claim.date} date={claim.date} cards={claim.cards} defaultOpen={claims.length === 1}
-              status={count > 0 && <span className="text-[13px] font-semibold">{whole ? 'Va en el envío' : `Van ${count} de ${claim.cards.length}`}</span>}
-              check={{ checked: whole, some: count > 0, onChange: () => toggleClaim(claim.cards) }}
-            >
-              <div className="vault-grid">
-                {claim.cards.map((card) => <SelectableCard key={card.id} card={card} selected={chosen.has(card.id)} onToggle={toggleVault} />)}
-              </div>
-            </ClaimRow>
-          );
-        })}
+        {claims.map((claim) => (
+          <ClaimRow
+            key={claim.date} date={claim.date} cards={claim.cards}
+            status={isChosen(claim) && <span className="text-[13px] font-semibold">Seleccionada</span>}
+            check={{ checked: isChosen(claim), onChange: () => toggleClaim(claim.cards) }}
+          >
+            <CardGrid cards={claim.cards} />
+          </ClaimRow>
+        ))}
       </ClaimList>
-      {selection.length > 0 && (
+      {chosen.length > 0 && (
         <div className="vault-bar" role="status">
-          <p>{countCards(selection.length)} para mandar</p>
+          <p>{countClaims(chosen.length)} · {countCards(selection.length)}</p>
           <Button href="/tienda" variant="outline">Sumar productos</Button>
           <Button href="/checkout">Elegir envío</Button>
         </div>

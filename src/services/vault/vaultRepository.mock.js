@@ -12,13 +12,19 @@ export const MOCK_VAULT = Object.freeze({
       cards: [card(21, 'Eevee', 'overdue')],
     },
     {
-      id: 1, date: '2026-12-06', due_on: '2026-12-13', status: 'paid', total: '20000.00', has_receipt: true,
+      id: 1, date: '2026-12-06', due_on: '2026-12-13', status: 'paid', total: '10000.00', has_receipt: true,
       cards: [
         card(11, 'Charizard ex', 'available', { detail: '199/165 · 151' }),
         card(12, 'Pikachu', 'available'),
-        card(13, 'Lugia', 'in_order', { order_code: 'PSC-1' }),
-        card(14, 'Umbreon', 'delivered', { order_code: 'PSC-0' }),
       ],
+    },
+    {
+      id: 5, date: '2026-11-29', due_on: '2026-12-06', status: 'paid', total: '5000.00', has_receipt: false,
+      cards: [card(13, 'Lugia', 'in_order', { order_code: 'PSC-1' })],
+    },
+    {
+      id: 4, date: '2026-11-22', due_on: '2026-11-29', status: 'paid', total: '5000.00', has_receipt: false,
+      cards: [card(14, 'Umbreon', 'delivered', { order_code: 'PSC-0' })],
     },
   ],
 });

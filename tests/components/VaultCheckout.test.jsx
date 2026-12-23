@@ -24,7 +24,7 @@ beforeEach(() => {
   push.mockClear();
   params = new URLSearchParams();
   useCartStore.getState().clear();
-  useCartStore.getState().setVault([{ id: 11, name: 'Charizard ex' }, { id: 12, name: 'Pikachu' }]);
+  useCartStore.getState().setVault([{ id: 11, name: 'Charizard ex', date: '2026-12-20' }, { id: 12, name: 'Pikachu', date: '2026-12-13' }]);
   const base = createServices({ useMocks: true });
   services = {
     ...base,
@@ -40,7 +40,7 @@ const submit = () => fireEvent.submit(document.querySelector('form'));
 describe('checkout con cartas del vault', () => {
   it('retiro en persona: no pide medio de pago y confirma sin cobrar', async () => {
     render(<CheckoutForm />);
-    expect(screen.getAllByText('Ya pagada').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Abonada').length).toBeGreaterThan(0);
     fireEvent.click(await screen.findByRole('radio', { name: /retiro en persona/i }));
     expect(screen.getByText(/no tenés que pagar nada más/i)).toBeInTheDocument();
     expect(document.querySelector('[name=payment_method]')).toBeNull();
@@ -51,9 +51,9 @@ describe('checkout con cartas del vault', () => {
     expect(services.orders.savePendingCheckout).not.toHaveBeenCalled();
   });
 
-  it('si una carta ya salió en otro pedido, se saca y se recotiza con el resto', async () => {
+  it('si una claim ya va en otro pedido, se saca y se recotiza con el resto', async () => {
     services.shipping.quote.mockRejectedValueOnce(new ApiError('Algunas cartas ya no están disponibles.', { status: 400, data: { code: 'vault_changed' } }));
-    services.vault = { get: vi.fn(async () => ({ lots: [{ cards: [{ id: 12, status: 'available' }, { id: 11, status: 'in_order' }] }] })) };
+    services.vault = { get: vi.fn(async () => ({ lots: [{ date: '2026-12-20', cards: [{ id: 11, status: 'in_order' }] }, { date: '2026-12-13', cards: [{ id: 12, status: 'available' }] }] })) };
     render(<CheckoutForm />);
     field(/código postal/i, '7600');
     field(/provincia/i, 'Buenos Aires');

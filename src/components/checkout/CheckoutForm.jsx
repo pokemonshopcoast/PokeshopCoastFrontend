@@ -29,7 +29,7 @@ export default function CheckoutForm() {
   const payLabel = nothingToPay ? 'Confirmar retiro' : form.payment_method === 'mercadopago' ? 'Pagar con Mercado Pago' : 'Confirmar pedido';
 
   return (
-    <form onSubmit={checkout.submit} noValidate className="grid gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
+    <form onSubmit={checkout.submit} noValidate className="checkout-form grid gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
       <div className="min-w-0 space-y-4 sm:space-y-6">
         <MobileSummary items={items} vault={vault} totals={totals} discount={discount} paymentMethod={form.payment_method} />
         <Step number={1} title="Tus datos" delay={0.05}>
@@ -40,7 +40,7 @@ export default function CheckoutForm() {
         </Step>
         <Step number={3} title="Pago" delay={0.15}>
           {nothingToPay ? (
-            <p className="bg-uns-stage p-4 text-[14px] sm:p-5">Tus cartas ya están pagas. No tenés que pagar nada más.</p>
+            <p className="bg-uns-stage p-4 text-[14px] sm:p-5">Tus claims ya están abonadas. No tenés que pagar nada más.</p>
           ) : (
             <PaymentSelector
               form={form}

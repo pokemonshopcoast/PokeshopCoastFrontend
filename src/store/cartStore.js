@@ -2,7 +2,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { addLine, itemCount, setLineQuantity, subtotalOf, syncLines } from '@/domain/cart';
-import { toVaultLine } from '@/domain/vault';
+import { groupByClaim, syncSelection } from '@/domain/vault';
 
 const NO_DISCOUNT = { discountCode: null, discountPercent: 0, discountFixed: 0, discountMinTotal: 0, discountExcludesSealed: false };
 
@@ -11,7 +11,8 @@ export const useCartStore = create(
   persist(
     (set, get) => ({
       items: [],
-      // Cartas del vault elegidas para este envío: ya están pagas, no suman al subtotal.
+      // Las cartas de las claims elegidas para este envío: ya están abonadas, no suman al subtotal.
+      // Se eligen y se sacan por claim entera (toggleClaim), nunca de a una.
       vault: [],
       ...NO_DISCOUNT,
       isOpen: false,
@@ -30,23 +31,21 @@ export const useCartStore = create(
       sync: (freshProducts) => set({ items: syncLines(get().items, freshProducts) }),
       clear: () => set({ items: [], vault: [], ...NO_DISCOUNT }),
 
-      setVault: (cards) => set({ vault: cards.map(toVaultLine) }),
-      /** Un claim entero: lo suma, o lo saca si ya estaba todo elegido. */
+      setVault: (cards) => set({ vault: cards }),
+      /** Una claim entera: la suma, o la saca si ya estaba. */
       toggleClaim: (cards) => {
         const { vault } = get();
         const ids = cards.map((card) => card.id);
         const rest = vault.filter((card) => !ids.includes(card.id));
         const wasAll = vault.length - rest.length === cards.length;
-        set({ vault: wasAll ? rest : [...rest, ...cards.map(toVaultLine)] });
+        set({ vault: wasAll ? rest : [...rest, ...cards] });
       },
-      toggleVault: (card) => {
+      /** Pone lo elegido al día con el vault; si no cambia nada, no redibuja. */
+      syncVault: (lots) => {
         const { vault } = get();
-        set({ vault: vault.some((c) => c.id === card.id) ? vault.filter((c) => c.id !== card.id) : [...vault, toVaultLine(card)] });
-      },
-      /** Deja solo las que siguen disponibles (`ids`); si no cambia nada, no redibuja. */
-      keepVault: (ids) => {
-        const kept = get().vault.filter((card) => ids.includes(card.id));
-        if (kept.length !== get().vault.length) set({ vault: kept });
+        const fresh = syncSelection(vault, lots);
+        const same = fresh.length === vault.length && fresh.every((card) => vault.some((c) => c.id === card.id && c.date === card.date));
+        if (!same) set({ vault: fresh });
       },
 
       applyDiscount: ({ code, percent = 0, fixed = 0, min_order_total: minTotal = 0, excludes_sealed: excludesSealed = false }) =>
@@ -63,8 +62,9 @@ export const useCartStore = create(
       name: 'pokeshop-coast-cart',
       // v2: los carritos de antes de conectar el backend real tenían productos
       // de prueba que no existen. Se descartan una vez al actualizar.
-      version: 2,
-      migrate: () => ({ items: [], ...NO_DISCOUNT }),
+      // v3: las cartas del vault pasan a elegirse por claim entera (llevan su fecha).
+      version: 3,
+      migrate: (state, version) => (version < 2 ? { items: [], ...NO_DISCOUNT } : { ...state, vault: [] }),
       partialize: ({ items, vault, discountCode, discountPercent, discountFixed, discountMinTotal, discountExcludesSealed }) => ({
         items,
         vault,
@@ -78,5 +78,5 @@ export const useCartStore = create(
   )
 );
 
-export const selectCount = (state) => itemCount(state.items) + state.vault.length;
+export const selectCount = (state) => itemCount(state.items) + groupByClaim(state.vault).length;
 export const selectSubtotal = (state) => subtotalOf(state.items);

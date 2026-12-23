@@ -6,7 +6,6 @@ import { getServices } from '@/services/container';
 import { EMPTY_CHECKOUT_FORM, validateCheckout } from '@/services/orders/orderService';
 import { useShipping } from './useShipping';
 import { useReceipt } from './useReceipt';
-import { availableCards } from '@/domain/vault';
 import { formatPrice } from '@/domain/money';
 import { enabledPaymentMethods, getPaymentMethod } from '@/services/payments/paymentMethods';
 import { cardSurchargePercent } from '@/domain/pricing';
@@ -49,7 +48,7 @@ export function useCheckout() {
   const services = getServices();
   const items = useCartStore((s) => s.items);
   const vault = useCartStore((s) => s.vault);
-  const keepVault = useCartStore((s) => s.keepVault);
+  const syncVault = useCartStore((s) => s.syncVault);
   // Selectores separados: un selector que arma un objeto nuevo re-renderiza en loop (zustand v5).
   const discountCode = useCartStore((s) => s.discountCode);
   const discountPercent = useCartStore((s) => s.discountPercent);
@@ -83,15 +82,15 @@ export function useCheckout() {
 
   const [state, dispatch] = useReducer(reducer, { form: { ...EMPTY_CHECKOUT_FORM }, errors: {} });
   const setFields = useCallback((values) => dispatch({ type: 'fields', values }), []);
-  // Una carta del vault ya no se puede mandar (salió en otro pedido): se saca y se sigue con el resto.
+  // Una claim ya no se puede enviar (va en otro pedido) o quedó incompleta: se pone al día y se sigue.
   const refreshVault = useCallback(async () => {
     try {
       const { lots } = await services.vault.get();
-      keepVault(availableCards(lots).map((card) => card.id));
+      syncVault(lots);
     } catch (error) {
-      if (error.status === 401) keepVault([]);
+      if (error.status === 401) syncVault([]);
     }
-  }, [services, keepVault]);
+  }, [services, syncVault]);
   const shipping = useShipping({ form: state.form, items, vault, setFields, loggedIn: Boolean(user), onVaultChanged: refreshVault });
   const [config, setConfig] = useState(null);
   const { receipt, pickReceipt } = useReceipt();

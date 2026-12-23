@@ -6,6 +6,7 @@ import Field from '@/components/ui/Field';
 import { formatPrice } from '@/domain/money';
 import { PaymentMark } from './Brands';
 import VaultSuggestion from '@/components/vault/VaultSuggestion';
+import { countCards, groupByClaim, shortDate } from '@/domain/vault';
 import Thumb from '@/components/ui/Thumb';
 
 export function Step({ number, title, children, delay = 0 }) {
@@ -135,14 +136,14 @@ function SummaryLines({ items, vault }) {
           <span className="whitespace-nowrap text-[13px] font-bold">{formatPrice(Number(item.final_price) * item.quantity)}</span>
         </li>
       ))}
-      {vault.map((card) => (
-        <li key={`vault-${card.id}`} className="flex items-center gap-3">
-          <Thumb src={card.image_url} className="h-14 w-11 shrink-0 bg-uns-stage object-contain p-1" />
+      {groupByClaim(vault).map(({ date, cards }) => (
+        <li key={`claim-${date}`} className="flex items-center gap-3">
+          <Thumb src={cards[0].image_url} className="h-14 w-11 shrink-0 bg-uns-stage object-contain p-1" />
           <span className="min-w-0 flex-1 text-[12px] font-semibold">
-            <span className="line-clamp-2">{card.name}</span>
-            <span className="block font-normal text-uns-muted">De tu vault</span>
+            <span className="block">Claim del {shortDate(date)}</span>
+            <span className="block font-normal text-uns-muted">{countCards(cards.length)}</span>
           </span>
-          <span className="whitespace-nowrap text-[12px] font-bold text-emerald-700">Ya pagada</span>
+          <span className="whitespace-nowrap text-[13px] font-bold">Abonada</span>
         </li>
       ))}
     </ul>
@@ -186,7 +187,7 @@ function Totals({ totals, discount, paymentMethod }) {
  */
 export function MobileSummary({ items, vault = [], totals, discount, paymentMethod }) {
   const [open, setOpen] = useState(false);
-  const count = items.reduce((n, i) => n + i.quantity, 0) + vault.length;
+  const count = items.reduce((n, i) => n + i.quantity, 0) + groupByClaim(vault).length;
   return (
     <div className="fade-up border border-uns-hairline bg-white lg:hidden">
       <button

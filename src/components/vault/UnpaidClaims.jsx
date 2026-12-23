@@ -24,7 +24,7 @@ function UnpaidCards({ cards }) {
   );
 }
 
-/** Lo que debe. Vienen todos marcados: se destilda lo que deja para después y se paga junto. */
+/** Lo que debe. Vienen todas marcadas: se destilda la que deja para después y se paga junto. */
 export default function UnpaidClaims({ lots, onPay }) {
   const [later, setLater] = useState([]);
   const payable = lots.filter((lot) => lot.status !== 'review');
@@ -32,17 +32,17 @@ export default function UnpaidClaims({ lots, onPay }) {
   const total = chosen.reduce((sum, lot) => sum + toNumber(lot.total), 0);
   const toggle = (id) => setLater((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
   const all = payable.length > 1 && {
-    label: 'Pagar todos juntos', checked: chosen.length === payable.length, some: chosen.length > 0,
+    label: 'Seleccionar todas', checked: chosen.length === payable.length, some: chosen.length > 0,
     onChange: () => setLater(chosen.length === payable.length ? payable.map((lot) => lot.id) : []),
   };
 
   return (
     <section aria-labelledby="vault-unpaid">
       <div className="vault-head">
-        <h2 id="vault-unpaid">{payable.length ? 'Por pagar' : 'Pagos en revisión'}</h2>
+        <h2 id="vault-unpaid">{payable.length ? 'Pendientes de pago' : 'Pagos en revisión'}</h2>
         {payable.length > 0 && (
           <Button variant="accent" disabled={!chosen.length} onClick={() => onPay(chosen.map((lot) => lot.id))}>
-            {chosen.length ? `Pagar ${formatPrice(total)}` : 'Elegí qué pagar'}
+            {chosen.length ? `Pagar ${formatPrice(total)}` : 'Seleccioná una claim'}
           </Button>
         )}
       </div>

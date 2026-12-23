@@ -4038,28 +4038,16 @@ html.promo-banner-lock body { overflow: hidden !important; }
 .vault-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 12px; }
 @media (min-width: 640px) { .vault-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px 18px; } }
 @media (min-width: 1200px) { .vault-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
-.vault-card { position: relative; display: block; min-width: 0; }
+.vault-card { min-width: 0; }
 .vault-card__art {
   display: block; aspect-ratio: 63 / 88; overflow: hidden; border-radius: 4.6% / 3.3%; background: theme('colors.uns.stage');
-  box-shadow: 0 1px 3px rgb(47 45 44 / .16); transition: transform .3s var(--ease-soft), box-shadow .3s var(--ease-soft);
+  box-shadow: 0 1px 3px rgb(47 45 44 / .16);
 }
 .vault-card__art img { width: 100%; height: 100%; object-fit: cover; }
 .vault-card__blank {
   display: flex; height: 100%; align-items: center; justify-content: center; padding: 10px; background: theme('colors.coast.cream'); overflow-wrap: anywhere;
   text-align: center; font-family: var(--font-roboto-condensed), sans-serif; font-size: 17px; font-weight: 700; line-height: 1.15;
 }
-@media (hover: hover) and (pointer: fine) {
-  .vault-card:hover .vault-card__art { transform: translateY(-5px); box-shadow: 0 12px 22px rgb(47 45 44 / .2); }
-}
-.vault-card.is-selected .vault-card__art { box-shadow: 0 0 0 2px #fff, 0 0 0 5px theme('colors.coast.red-dark'); }
-.vault-card:focus-visible { outline: none; }
-.vault-card:focus-visible .vault-card__art { outline: 3px solid theme('colors.coast.ink'); outline-offset: 3px; }
-.vault-card.is-sent .vault-card__art { opacity: .6; }
-.vault-card__check {
-  position: absolute; top: 7px; right: 7px; display: flex; width: 26px; height: 26px; align-items: center; justify-content: center;
-  border: 2px solid #fff; border-radius: 50%; background: rgb(47 45 44 / .45); color: transparent; transition: background-color .2s, transform .2s var(--ease-soft);
-}
-.vault-card.is-selected .vault-card__check { background: theme('colors.coast.red-dark'); color: #fff; transform: scale(1.1); }
 /* Cada claim, un renglón: columnas de ancho fijo para que nada quede en escalera. */
 .vault-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; }
 .vault-head h2 { font-family: theme('fontFamily.heading'); font-size: 22px; font-weight: 700; line-height: 1.1; }
@@ -4109,9 +4097,9 @@ label.claim-row__check { cursor: pointer; }
   .vault-bar > a { padding-left: 20px; padding-right: 20px; }
 }
 /* Los montos y las casillas llegan hasta el borde: acá los flotantes taparían algo. La ayuda está al pie. */
-body:has(.vault-page) :is(.wa-float, .bot-float, .social-rail) { display: none; }
+body:has(.vault-page, .checkout-form) :is(.wa-float, .bot-float, .social-rail) { display: none; }
 /* El aviso de cookies tampoco: en la compu entra en la columna del menú; en el celu, la barra se apoya arriba. */
 @media (min-width: 1024px) { body:has(.vault-page) .cookie-banner { width: 300px; } }
 @media (max-width: 1023px) { body:has(.cookie-banner) .vault-bar { bottom: calc(154px + env(safe-area-inset-bottom)); } }
 @media (min-width: 640px) and (max-width: 1023px) { body:has(.cookie-banner) .vault-bar { bottom: 190px; } }
-@media (prefers-reduced-motion: reduce) { .vault-bar { animation: none; } .vault-card__art, .vault-card__check { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .vault-bar { animation: none; } }

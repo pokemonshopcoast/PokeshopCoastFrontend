@@ -8,24 +8,24 @@ import { countCards, summarizeVault } from '@/domain/vault';
 import { whatsappLink } from '@/config/site';
 import Button from '@/components/ui/Button';
 import Link from '@/components/ui/Link';
-import { Collapsible, EmptyState, SkeletonRows } from '@/components/account/ui';
-import { SentCard } from './VaultCard';
+import { EmptyState, SkeletonRows } from '@/components/account/ui';
+import SentClaims from './SentClaims';
 import UnpaidClaims from './UnpaidClaims';
 import ReadyClaims from './ReadyClaims';
 import PayClaims from './PayClaims';
 
 const help = whatsappLink('Hola! Tengo una duda con las cartas de mi vault.');
 
-/** Mi vault: lo que falta pagar, lo que ya puede mandar y lo que ya salió. */
+/** Mi vault: lo pendiente de pago, lo abonado y lo enviado. */
 export default function VaultSection() {
   const { data: vault, loading, error, reload, setData } = useAsync(() => getServices().vault.get(), []);
   const [paying, setPaying] = useState(null); // los claims que eligió pagar
-  const keepVault = useCartStore((s) => s.keepVault);
+  const syncVault = useCartStore((s) => s.syncVault);
 
-  // Lo elegido vive en el carrito: si algo ya salió en otro pedido, se saca.
+  // Lo elegido vive en el carrito: si algo ya va en otro pedido, se saca.
   useEffect(() => {
-    if (vault) keepVault(summarizeVault(vault.lots).available.map((card) => card.id));
-  }, [vault, keepVault]);
+    if (vault) syncVault(vault.lots);
+  }, [vault, syncVault]);
 
   if (loading && !vault) return <SkeletonRows rows={3} label="Cargando tu vault" />;
   if (error && !vault) {
@@ -41,7 +41,7 @@ export default function VaultSection() {
         <h1 className="font-heading text-[28px] font-bold leading-none md:text-[52px]">Mi vault</h1>
         {total > 0 && (
           <p className="mt-2 text-[14px] text-uns-muted md:mt-3">
-            {countCards(total)}{handles.length > 0 && <> · Claimeás como <strong className="text-coast-ink">{handles.join(' y ')}</strong></>}
+            {countCards(total)}{handles.length > 0 && <> · Tu alias en el grupo: <strong className="text-coast-ink">{handles.join(' y ')}</strong></>}
           </p>
         )}
       </header>
@@ -52,22 +52,18 @@ export default function VaultSection() {
           title="Todavía no tenés cartas"
           action={(
             <div className="flex flex-wrap justify-center gap-2">
-              <Button href="/cuenta/perfil">Cargar mi celu</Button>
+              <Button href="/cuenta/perfil">Cargar mi celular</Button>
               <Button href={whatsappLink('Hola! Claimeé cartas por WhatsApp y quiero verlas en mi vault.')} variant="outline" target="_blank" rel="noopener noreferrer">Escribinos por WhatsApp</Button>
             </div>
           )}
         >
-          Acá guardamos las cartas que claimeás por WhatsApp. Si ya claimeaste, cargá en tu perfil el celu que usás en el grupo y te las sumamos.
+          Acá vas a encontrar las cartas de tus claims por WhatsApp. Si ya participaste, cargá en tu perfil el celular que usás en el grupo y las vinculamos a tu cuenta.
         </EmptyState>
       )}
 
       {unpaid.length > 0 && <UnpaidClaims lots={unpaid} onPay={setPaying} />}
       {available.length > 0 && <ReadyClaims lots={vault.lots} />}
-      {sent.length > 0 && (
-        <Collapsible title="Ya salieron" meta={`(${sent.length})`} defaultOpen={available.length === 0}>
-          <div className="vault-grid">{sent.map((card) => <SentCard key={card.id} card={card} />)}</div>
-        </Collapsible>
-      )}
+      {sent.length > 0 && <SentClaims lots={vault.lots} defaultOpen={available.length === 0} />}
       {total > 0 && (
         <p className="text-[13px] text-uns-muted">¿Falta alguna carta? <Link href={help} target="_blank" rel="noopener noreferrer" className="font-semibold text-coast-ink underline underline-offset-4">Escribinos por WhatsApp</Link></p>
       )}

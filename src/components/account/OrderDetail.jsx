@@ -5,6 +5,7 @@ import { AlertCircle, ArrowLeft, Check, Clock, Copy, ExternalLink, MapPin, Messa
 import { getServices } from '@/services/container';
 import { useAsync } from '@/hooks/useAsync';
 import { formatPrice } from '@/domain/money';
+import { countCards, groupByClaim, shortDate } from '@/domain/vault';
 import { formatDate, isPaidOrder, orderStatus, PAYMENT_LABELS, timeAgo } from '@/domain/orders';
 import { whatsappLink } from '@/config/site';
 import Button from '@/components/ui/Button';
@@ -103,6 +104,8 @@ export default function OrderDetail({ code }) {
   }
 
   const pickup = order.shipping?.type === 'pickup';
+  const products = order.items.filter((item) => !item.claim_date);
+  const claims = groupByClaim(order.items.filter((item) => item.claim_date), (item) => item.claim_date);
   const timeline = [...(order.timeline || [])].reverse();
 
   return (
@@ -149,19 +152,31 @@ export default function OrderDetail({ code }) {
       <div className="grid grid-cols-1 gap-4 md:gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-6">
           {/* Productos y totales */}
-          <Collapsible title="Productos" meta={`(${order.items.length}) · ${formatPrice(order.total)}`}>
+          <Collapsible title="Productos" meta={`(${products.length + claims.length}) · ${formatPrice(order.total)}`}>
           <Card className="overflow-hidden">
             <ul className="stagger divide-y divide-uns-hairline">
-              {order.items.map((item, index) => (
+              {products.map((item, index) => (
                 <li key={index} className="flex items-center gap-3 p-3 md:gap-4 md:p-5">
-                  <Link href={item.from_vault ? '/cuenta/vault' : item.product_slug ? `/tienda/${item.product_slug}` : '#'} className="shrink-0">
+                  <Link href={item.product_slug ? `/tienda/${item.product_slug}` : '#'} className="shrink-0">
                     <Thumb src={item.image_url} className="h-14 w-[42px] rounded-md bg-uns-stage object-contain p-0.5 md:h-20 md:w-[60px] md:p-1" />
                   </Link>
                   <div className="min-w-0 flex-1">
                     <p className="line-clamp-2 text-[13px] font-semibold leading-snug md:text-[14px]">{item.product_name}</p>
-                    <p className="mt-1 text-[11px] text-uns-muted md:text-[12px]">{item.from_vault ? 'De tu vault' : `${item.quantity} × ${formatPrice(item.unit_price)}`}</p>
+                    <p className="mt-1 text-[11px] text-uns-muted md:text-[12px]">{item.quantity} × {formatPrice(item.unit_price)}</p>
                   </div>
-                  <p className="shrink-0 text-[14px] font-bold md:text-[15px]">{item.from_vault ? 'Ya pagada' : formatPrice(item.line_total)}</p>
+                  <p className="shrink-0 text-[14px] font-bold md:text-[15px]">{formatPrice(item.line_total)}</p>
+                </li>
+              ))}
+              {claims.map(({ date, cards }) => (
+                <li key={date} className="flex items-center gap-3 p-3 md:gap-4 md:p-5">
+                  <Link href="/cuenta/vault" className="shrink-0" aria-label="Ver mi vault">
+                    <Thumb src={cards[0].image_url} className="h-14 w-[42px] rounded-md bg-uns-stage object-contain p-0.5 md:h-20 md:w-[60px] md:p-1" />
+                  </Link>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[13px] font-semibold leading-snug md:text-[14px]">Claim del {shortDate(date)} · {countCards(cards.length)}</p>
+                    <p className="mt-1 text-[11px] text-uns-muted md:text-[12px]">{cards.map((card) => card.product_name).join(', ')}</p>
+                  </div>
+                  <p className="shrink-0 text-[14px] font-bold md:text-[15px]">Abonada</p>
                 </li>
               ))}
             </ul>
