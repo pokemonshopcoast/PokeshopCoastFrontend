@@ -41,6 +41,15 @@ export const TRANSFER = {
   },
 };
 
+/** Solo cartas del vault y retiro en persona: no hay nada que cobrar (lo decide el backend). */
+export const NOTHING_TO_PAY = {
+  id: 'none',
+  nextStep: ({ order }) => ({ type: 'route', href: `/checkout/confirmacion?${new URLSearchParams({ code: order.order_code, sincargo: '1' })}` }),
+};
+
+/** Qué sigue después de crear la orden: manda el medio con el que quedó, no el que se eligió. */
+export const nextStepFor = (response, chosen) => (response?.order?.payment_method === NOTHING_TO_PAY.id ? NOTHING_TO_PAY : chosen).nextStep(response);
+
 export const PAYMENT_METHODS = Object.freeze({ [MERCADOPAGO.id]: MERCADOPAGO, [TRANSFER.id]: TRANSFER });
 export const PAYMENT_METHOD_LIST = Object.values(PAYMENT_METHODS);
 export const getPaymentMethod = (id) => PAYMENT_METHODS[id] || null;

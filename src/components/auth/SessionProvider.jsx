@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { getServices } from '@/services/container';
+import { useCartStore } from '@/store/cartStore';
 import { forgetOrderClaims, linkedOrdersMessage, readOrderClaims } from '@/domain/guestSignup';
 
 /**
@@ -37,6 +38,8 @@ export function SessionProvider({ children, services = getServices() }) {
         setUser(null);
         setProfile(null);
         setStatus('anonymous');
+        // Las cartas del vault son de la cuenta que salió.
+        useCartStore.getState().keepVault([]);
         return;
       }
       setUser(session.user);

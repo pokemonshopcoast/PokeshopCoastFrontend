@@ -1,13 +1,14 @@
 'use client';
 import { useEffect } from 'react';
 import { ShoppingBag, X } from 'lucide-react';
-import { selectSubtotal, useCartStore } from '@/store/cartStore';
+import { selectCount, selectSubtotal, useCartStore } from '@/store/cartStore';
 import { formatPrice } from '@/domain/money';
 import { buttonClass } from '@/components/ui/Button';
 import { useHydrated } from '@/hooks/useHydrated';
 import { getServices } from '@/services/container';
 import Link from '@/components/ui/Link';
 import CartLine from './CartLine';
+import VaultLines from './VaultLines';
 
 export default function CartDrawer() {
   const isOpen = useCartStore((s) => s.isOpen);
@@ -17,6 +18,7 @@ export default function CartDrawer() {
   const storedSubtotal = useCartStore(selectSubtotal);
   // El carrito viene de localStorage: en SSR no existe. Hasta hidratar se pinta vacío.
   const items = hydrated ? storedItems : [];
+  const isEmpty = useCartStore(selectCount) === 0 || !hydrated;
   const subtotal = hydrated ? storedSubtotal : 0;
   const hasUnavailable = items.some((item) => item.in_stock === false);
   // En modo presentación PresentationGuard frena estos links (preventDefault):
@@ -62,7 +64,7 @@ export default function CartDrawer() {
           </button>
         </div>
 
-        {items.length === 0 ? (
+        {isEmpty ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
             <ShoppingBag size={36} strokeWidth={1.4} className="text-coast-mist" />
             <p className="text-[14px] text-coast-gray">Tu carrito está vacío.</p>
@@ -76,6 +78,7 @@ export default function CartDrawer() {
               {items.map((item) => (
                 <CartLine key={item.id} item={item} onNavigate={closeOnNavigate} />
               ))}
+              <VaultLines />
             </ul>
             <div className="space-y-4 border-t border-uns-hairline bg-white px-6 py-5">
               <div className="flex items-center justify-between">

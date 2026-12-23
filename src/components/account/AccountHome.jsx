@@ -13,6 +13,7 @@ import OrderCard from './OrderCard';
 import { Card, Collapsible, OrderProgress, Skeleton, StatusPill } from './ui';
 import Thumb from '@/components/ui/Thumb';
 import AccountSetup from './AccountSetup';
+import VaultTeaser from '@/components/vault/VaultTeaser';
 
 function greeting() {
   const hour = new Date().getHours();
@@ -53,8 +54,8 @@ function CurrentOrder({ code }) {
       <div className="grid grid-cols-1 gap-5 p-4 sm:p-6 md:grid-cols-[auto_minmax(0,1fr)] md:items-center md:gap-6">
         <div className="flex min-w-0 items-center gap-3 md:gap-4">
           <div className="flex shrink-0 -space-x-4">
-            {order.items.slice(0, 3).map((item) => (
-              <Thumb key={item.product_slug} src={item.image_url} className="h-16 w-[46px] rounded-md border-2 border-white bg-uns-stage object-contain shadow-sm md:h-20 md:w-[58px]" />
+            {order.items.slice(0, 3).map((item, index) => (
+              <Thumb key={index} src={item.image_url} className="h-16 w-[46px] rounded-md border-2 border-white bg-uns-stage object-contain shadow-sm md:h-20 md:w-[58px]" />
             ))}
           </div>
           <div className="min-w-0 md:max-w-[220px]">
@@ -95,6 +96,8 @@ export default function AccountHome() {
       </header>
 
       <AccountSetup />
+
+      <VaultTeaser />
 
       <div className="stagger grid grid-cols-3 gap-2 md:gap-4">
         <Stat label="Pedidos" value={loading ? '–' : list.length} href="/cuenta/pedidos" Icon={Package} />

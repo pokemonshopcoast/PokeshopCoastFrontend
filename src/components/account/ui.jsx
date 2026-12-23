@@ -37,14 +37,18 @@ const TONES = {
   muted: 'bg-uns-stage text-uns-muted ring-uns-border/60',
 };
 
-export function StatusPill({ status }) {
-  const meta = orderStatus(status);
+export function Pill({ tone, children }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.06em] ring-1 ring-inset ${TONES[meta.tone]}`}>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.06em] ring-1 ring-inset ${TONES[tone]}`}>
       <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
-      {meta.label}
+      {children}
     </span>
   );
+}
+
+export function StatusPill({ status }) {
+  const { tone, label } = orderStatus(status);
+  return <Pill tone={tone}>{label}</Pill>;
 }
 
 /** Stepper del pedido. La barra se llena con transición al montar. */

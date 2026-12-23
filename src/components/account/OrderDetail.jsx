@@ -152,16 +152,16 @@ export default function OrderDetail({ code }) {
           <Collapsible title="Productos" meta={`(${order.items.length}) · ${formatPrice(order.total)}`}>
           <Card className="overflow-hidden">
             <ul className="stagger divide-y divide-uns-hairline">
-              {order.items.map((item) => (
-                <li key={`${item.product_slug}-${item.product_name}`} className="flex items-center gap-3 p-3 md:gap-4 md:p-5">
-                  <Link href={item.product_slug ? `/tienda/${item.product_slug}` : '#'} className="shrink-0">
+              {order.items.map((item, index) => (
+                <li key={index} className="flex items-center gap-3 p-3 md:gap-4 md:p-5">
+                  <Link href={item.from_vault ? '/cuenta/vault' : item.product_slug ? `/tienda/${item.product_slug}` : '#'} className="shrink-0">
                     <Thumb src={item.image_url} className="h-14 w-[42px] rounded-md bg-uns-stage object-contain p-0.5 md:h-20 md:w-[60px] md:p-1" />
                   </Link>
                   <div className="min-w-0 flex-1">
                     <p className="line-clamp-2 text-[13px] font-semibold leading-snug md:text-[14px]">{item.product_name}</p>
-                    <p className="mt-1 text-[11px] text-uns-muted md:text-[12px]">{item.quantity} × {formatPrice(item.unit_price)}</p>
+                    <p className="mt-1 text-[11px] text-uns-muted md:text-[12px]">{item.from_vault ? 'De tu vault' : `${item.quantity} × ${formatPrice(item.unit_price)}`}</p>
                   </div>
-                  <p className="shrink-0 text-[14px] font-bold md:text-[15px]">{formatPrice(item.line_total)}</p>
+                  <p className="shrink-0 text-[14px] font-bold md:text-[15px]">{item.from_vault ? 'Ya pagada' : formatPrice(item.line_total)}</p>
                 </li>
               ))}
             </ul>
@@ -174,7 +174,7 @@ export default function OrderDetail({ code }) {
                 <Row label="Total" value={formatPrice(order.total)} strong />
               </div>
               <p className="mt-1 text-[12px] text-uns-muted">
-                {isPaidOrder(order) ? 'Pagado con' : 'Medio de pago:'} {PAYMENT_LABELS[order.payment_method] || order.payment_method}
+                {order.payment_method === 'none' ? 'No hubo nada que pagar.' : `${isPaidOrder(order) ? 'Pagado con' : 'Medio de pago:'} ${PAYMENT_LABELS[order.payment_method] || order.payment_method}`}
               </p>
             </div>
           </Card>

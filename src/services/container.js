@@ -29,6 +29,8 @@ import { createDevApiAuthProvider } from './auth/providers/devApiAuthProvider';
 import { createAuthService } from './auth/authService';
 import { createHttpShippingRepository } from './shipping/shippingRepository.http';
 import { createMockShippingRepository } from './shipping/shippingRepository.mock';
+import { createHttpVaultRepository } from './vault/vaultRepository.http';
+import { createMockVaultRepository } from './vault/vaultRepository.mock';
 import { createPasswordRecoveryService } from './auth/passwordRecoveryService';
 import { createHttpSeoRepository, createMockSeoRepository } from './seo/seoRepository.http';
 import { createHttpAssistantRepository, createMockAssistantRepository } from './assistant/assistantRepository.http';
@@ -62,6 +64,7 @@ export function createServices({
         customer: createMockCustomerRepository(),
         engagement: createMockEngagementRepository(),
         shipping: createMockShippingRepository(),
+        vault: createMockVaultRepository(),
         seo: createMockSeoRepository(),
         assistant: createMockAssistantRepository(),
       }
@@ -70,7 +73,8 @@ export function createServices({
         orders: createHttpOrderRepository(http, { getCustomerToken }),
         customer: createHttpCustomerRepository(http, { getCustomerToken }),
         engagement: createHttpEngagementRepository(http),
-        shipping: createHttpShippingRepository(http),
+        shipping: createHttpShippingRepository(http, { getCustomerToken }),
+        vault: createHttpVaultRepository(http, { getCustomerToken }),
         seo: createHttpSeoRepository(http),
         assistant: createHttpAssistantRepository(http),
       };
@@ -84,6 +88,7 @@ export function createServices({
     customer: repos.customer,
     engagement: createEngagementService(repos.engagement),
     shipping: repos.shipping,
+    vault: repos.vault,
     seo: repos.seo,
     assistant: repos.assistant,
   });

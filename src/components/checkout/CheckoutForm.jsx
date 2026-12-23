@@ -13,10 +13,10 @@ import TransferStep from './TransferStep';
 export default function CheckoutForm() {
   const hydrated = useHydrated();
   const checkout = useCheckout();
-  const { items, form, errors, config, paymentMethods, totals, discount, submitting } = checkout;
+  const { items, vault, nothingToPay, form, errors, config, paymentMethods, totals, discount, submitting } = checkout;
 
   if (!hydrated) return <CheckoutSkeleton />;
-  if (items.length === 0) {
+  if (!items.length && !vault.length) {
     return (
       <div className="py-16 text-center">
         <p className="text-coast-gray">Tu carrito está vacío.</p>
@@ -26,12 +26,12 @@ export default function CheckoutForm() {
   }
 
   const blocked = items.some((i) => i.in_stock === false);
-  const payLabel = form.payment_method === 'mercadopago' ? 'Pagar con Mercado Pago' : 'Confirmar pedido';
+  const payLabel = nothingToPay ? 'Confirmar retiro' : form.payment_method === 'mercadopago' ? 'Pagar con Mercado Pago' : 'Confirmar pedido';
 
   return (
     <form onSubmit={checkout.submit} noValidate className="grid gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
       <div className="min-w-0 space-y-4 sm:space-y-6">
-        <MobileSummary items={items} totals={totals} discount={discount} paymentMethod={form.payment_method} />
+        <MobileSummary items={items} vault={vault} totals={totals} discount={discount} paymentMethod={form.payment_method} />
         <Step number={1} title="Tus datos" delay={0.05}>
           <CustomerFields form={form} errors={errors} setField={checkout.setField} guest={checkout.guest} />
         </Step>
@@ -39,18 +39,22 @@ export default function CheckoutForm() {
           <ShippingStep form={form} errors={errors} setField={checkout.setField} shipping={checkout.shipping} freeShipping={totals.freeShipping} loggedIn={checkout.loggedIn} />
         </Step>
         <Step number={3} title="Pago" delay={0.15}>
-          <PaymentSelector
-            form={form}
-            errors={errors}
-            config={config}
-            methods={paymentMethods}
-            totals={totals}
-            setField={checkout.setField}
-          />
+          {nothingToPay ? (
+            <p className="bg-uns-stage p-4 text-[14px] sm:p-5">Tus cartas ya están pagas. No tenés que pagar nada más.</p>
+          ) : (
+            <PaymentSelector
+              form={form}
+              errors={errors}
+              config={config}
+              methods={paymentMethods}
+              totals={totals}
+              setField={checkout.setField}
+            />
+          )}
         </Step>
       </div>
 
-      <OrderSummary items={items} totals={totals} discount={discount} paymentMethod={form.payment_method} onRedeem={checkout.redeem} onRemoveDiscount={checkout.removeDiscount}>
+      <OrderSummary items={items} vault={vault} totals={totals} discount={discount} paymentMethod={form.payment_method} onRedeem={checkout.redeem} onRemoveDiscount={checkout.removeDiscount}>
         {blocked && <p className="mt-4 text-[12px] text-coast-red-dark">Hay productos sin stock en tu carrito. Quitalos para continuar.</p>}
         <button type="submit" disabled={submitting || blocked} className={buttonClass({ size: 'lg', block: true, className: 'mt-6 !hidden lg:!inline-flex' })}>
           <Lock size={14} />
@@ -67,7 +71,7 @@ export default function CheckoutForm() {
         </div>
         <button type="submit" disabled={submitting || blocked} className={buttonClass({ className: 'flex-1 !px-4' })}>
           <Lock size={14} />
-          {submitting ? 'Procesando…' : form.payment_method === 'mercadopago' ? 'Pagar' : 'Confirmar'}
+          {submitting ? 'Procesando…' : !nothingToPay && form.payment_method === 'mercadopago' ? 'Pagar' : 'Confirmar'}
         </button>
       </div>
 

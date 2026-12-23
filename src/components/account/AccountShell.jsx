@@ -1,7 +1,7 @@
 'use client';
 import Link from '@/components/ui/Link';
 import { usePathname } from 'next/navigation';
-import { Bell, LayoutGrid, LogOut, MapPin, Package, UserRound } from 'lucide-react';
+import { Archive, Bell, LayoutGrid, LogOut, MapPin, Package, UserRound } from 'lucide-react';
 import RequireSession from '@/components/auth/RequireSession';
 import { useSession } from '@/components/auth/SessionProvider';
 import { useNotifications } from './NotificationsProvider';
@@ -9,9 +9,10 @@ import { LoadingRegion, Skeleton } from '@/components/ui/Skeleton';
 import { SkeletonRows } from './ui';
 
 export const ACCOUNT_NAV = [
-  // `short`: rótulo de la barra de 5 ítems del celular (tiene que entrar en 320px).
+  // `short`: rótulo de la barra de 6 ítems del celular (tiene que entrar en 320px).
   { href: '/cuenta', label: 'Resumen', short: 'Inicio', Icon: LayoutGrid, exact: true },
   { href: '/cuenta/pedidos', label: 'Pedidos', short: 'Pedidos', Icon: Package },
+  { href: '/cuenta/vault', label: 'Mi vault', short: 'Vault', Icon: Archive },
   { href: '/cuenta/notificaciones', label: 'Notificaciones', short: 'Avisos', Icon: Bell, badge: 'unread' },
   { href: '/cuenta/direcciones', label: 'Direcciones', short: 'Envíos', Icon: MapPin },
   { href: '/cuenta/perfil', label: 'Perfil', short: 'Perfil', Icon: UserRound },
@@ -99,7 +100,7 @@ function Shell({ children }) {
               <LogOut size={14} /> Salir
             </button>
           </div>
-          {/* 5 secciones siempre a la vista: un toque, sin scroll lateral. */}
+          {/* Las 6 secciones siempre a la vista: un toque, sin scroll lateral. */}
           <nav aria-label="Mi cuenta" className="account-bar">
             {ACCOUNT_NAV.map((item) => {
               const active = isActive(pathname, item);

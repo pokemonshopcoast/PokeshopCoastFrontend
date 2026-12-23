@@ -5,6 +5,8 @@ import toast from 'react-hot-toast';
 import { getServices } from '@/services/container';
 import { EMPTY_CHECKOUT_FORM, validateCheckout } from '@/services/orders/orderService';
 import { useShipping } from './useShipping';
+import { useReceipt } from './useReceipt';
+import { availableCards } from '@/domain/vault';
 import { formatPrice } from '@/domain/money';
 import { enabledPaymentMethods, getPaymentMethod } from '@/services/payments/paymentMethods';
 import { cardSurchargePercent } from '@/domain/pricing';
@@ -36,6 +38,7 @@ function reducer(state, action) {
 }
 
 const SAVE_DELAY_MS = 1500;
+const VAULT_CODES = new Set(['vault_changed', 'login_required']);
 
 /**
  * Toda la lógica del checkout fuera de la vista. Los componentes de
@@ -45,6 +48,8 @@ export function useCheckout() {
   const router = useRouter();
   const services = getServices();
   const items = useCartStore((s) => s.items);
+  const vault = useCartStore((s) => s.vault);
+  const keepVault = useCartStore((s) => s.keepVault);
   // Selectores separados: un selector que arma un objeto nuevo re-renderiza en loop (zustand v5).
   const discountCode = useCartStore((s) => s.discountCode);
   const discountPercent = useCartStore((s) => s.discountPercent);
@@ -78,27 +83,18 @@ export function useCheckout() {
 
   const [state, dispatch] = useReducer(reducer, { form: { ...EMPTY_CHECKOUT_FORM }, errors: {} });
   const setFields = useCallback((values) => dispatch({ type: 'fields', values }), []);
-  const shipping = useShipping({ form: state.form, items, setFields, loggedIn: Boolean(user) });
-  const [config, setConfig] = useState(null);
-  // Comprobante: se sube apenas se elige, así el error (o el OK) se ve en el momento.
-  // status: idle | uploading | ready | error
-  const [receipt, setReceipt] = useState({ status: 'idle', file: null, data: null, error: '' });
-  const receiptSeq = useRef(0);
-  const pickReceipt = async (file) => {
-    const seq = ++receiptSeq.current;
-    if (!file) {
-      setReceipt({ status: 'idle', file: null, data: null, error: '' });
-      return;
-    }
-    setReceipt({ status: 'uploading', file, data: null, error: '' });
+  // Una carta del vault ya no se puede mandar (salió en otro pedido): se saca y se sigue con el resto.
+  const refreshVault = useCallback(async () => {
     try {
-      const data = await services.orders.uploadReceipt(file);
-      if (seq === receiptSeq.current) setReceipt({ status: 'ready', file, data, error: '' });
+      const { lots } = await services.vault.get();
+      keepVault(availableCards(lots).map((card) => card.id));
     } catch (error) {
-      if (seq !== receiptSeq.current) return;
-      setReceipt({ status: 'error', file, data: null, error: error.message || 'No pudimos subir el comprobante.' });
+      if (error.status === 401) keepVault([]);
     }
-  };
+  }, [services, keepVault]);
+  const shipping = useShipping({ form: state.form, items, vault, setFields, loggedIn: Boolean(user), onVaultChanged: refreshVault });
+  const [config, setConfig] = useState(null);
+  const { receipt, pickReceipt } = useReceipt();
   const [submitting, setSubmitting] = useState(false);
   // Transferencia: paso final con datos bancarios + comprobante (opcional). La orden se crea recién ahí.
   const [transferOpen, setTransferOpen] = useState(false);
@@ -214,9 +210,12 @@ export function useCheckout() {
     return { ...totals, freeShipping };
   }, [items, discount.percent, discount.fixed, discount.base, state.form.payment_method, config, paymentMethods, shipping.delivery, shipping.selected]);
 
+  // Solo cartas ya pagas y retiro en persona: no hay nada que cobrar.
+  const nothingToPay = vault.length > 0 && !items.length && shipping.delivery === 'pickup';
+
   const submit = async (event) => {
     event?.preventDefault();
-    if (state.form.payment_method === 'transfer' && !transferOpen) {
+    if (!nothingToPay && state.form.payment_method === 'transfer' && !transferOpen) {
       // Primero se validan los datos y se abre el paso de transferencia.
       const errors = validateCheckout(state.form);
       dispatch({ type: 'errors', errors });
@@ -233,6 +232,7 @@ export function useCheckout() {
       const { next, claimToken } = await services.orders.placeOrder({
         form: state.form,
         items,
+        vault,
         discountCode: discount.blocked ? '' : discount.code,
         receipt: receipt.data,
         origin: window.location.origin,
@@ -250,6 +250,7 @@ export function useCheckout() {
     } catch (error) {
       // La cotización venció o el carrito cambió: se recotiza sola y el comprador elige de nuevo.
       if (error.data?.code === 'shipping_quote_expired') shipping.retry();
+      if (VAULT_CODES.has(error.data?.code)) refreshVault();
       // El código dejó de servir (vencido, sin usos, compra mínima): se saca para que pueda seguir.
       if (error.fieldErrors?.discount_code) clearDiscount();
       if (error.fieldErrors) {
@@ -280,6 +281,8 @@ export function useCheckout() {
 
   return {
     items,
+    vault,
+    nothingToPay,
     form: state.form,
     errors: state.errors,
     config,

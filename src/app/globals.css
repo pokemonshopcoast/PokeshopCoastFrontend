@@ -2715,8 +2715,8 @@ body {
 /* Barra de secciones del panel en celular/tablet: 5 ítems fijos (ícono + rótulo corto) */
 .account-bar {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 2px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1px;
   padding: 4px;
   border: 1px solid theme('colors.coast.line');
   border-radius: 16px;
@@ -4033,3 +4033,40 @@ html.promo-banner-lock body { overflow: hidden !important; }
   .promo-banner,
   .promo-banner * { transition-duration: 0.01ms !important; transition-delay: 0s !important; }
 }
+
+/* Vault (components/vault): las cartas claimeadas, como en un binder. */
+.vault-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 12px; }
+@media (min-width: 640px) { .vault-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px 18px; } }
+@media (min-width: 1200px) { .vault-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.vault-card { position: relative; display: block; min-width: 0; }
+.vault-card__art {
+  display: block; aspect-ratio: 63 / 88; overflow: hidden; border-radius: 4.6% / 3.3%; background: theme('colors.uns.stage');
+  box-shadow: 0 1px 3px rgb(47 45 44 / .16); transition: transform .3s var(--ease-soft), box-shadow .3s var(--ease-soft);
+}
+.vault-card__art img { width: 100%; height: 100%; object-fit: cover; }
+.vault-card__blank {
+  display: flex; height: 100%; align-items: center; justify-content: center; padding: 10px; background: theme('colors.coast.cream'); overflow-wrap: anywhere;
+  text-align: center; font-family: var(--font-roboto-condensed), sans-serif; font-size: 17px; font-weight: 700; line-height: 1.15;
+}
+@media (hover: hover) and (pointer: fine) {
+  .vault-card:hover .vault-card__art { transform: translateY(-5px); box-shadow: 0 12px 22px rgb(47 45 44 / .2); }
+}
+.vault-card.is-selected .vault-card__art { box-shadow: 0 0 0 2px #fff, 0 0 0 5px theme('colors.coast.red-dark'); }
+.vault-card:focus-visible { outline: none; }
+.vault-card:focus-visible .vault-card__art { outline: 3px solid theme('colors.coast.ink'); outline-offset: 3px; }
+.vault-card.is-sent .vault-card__art { opacity: .6; }
+.vault-card__check {
+  position: absolute; top: 7px; right: 7px; display: flex; width: 26px; height: 26px; align-items: center; justify-content: center;
+  border: 2px solid #fff; border-radius: 50%; background: rgb(47 45 44 / .45); color: transparent; transition: background-color .2s, transform .2s var(--ease-soft);
+}
+.vault-card.is-selected .vault-card__check { background: theme('colors.coast.red-dark'); color: #fff; transform: scale(1.1); }
+.vault-bar {
+  position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 22px; padding: 12px;
+  border: 1px solid theme('colors.coast.line'); border-radius: 16px; background: #fff; box-shadow: 0 10px 30px rgb(47 45 44 / .16); animation: account-enter .3s var(--ease-soft) both;
+}
+/* Con la barra a la vista, los flotantes suben para no taparla. */
+@media (max-width: 1023px) {
+  body:has(.vault-bar) .wa-float { bottom: calc(118px + env(safe-area-inset-bottom)); }
+  body:has(.vault-bar) .bot-float { bottom: calc(184px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { .vault-bar { animation: none; } .vault-card__art, .vault-card__check { transition: none; } }

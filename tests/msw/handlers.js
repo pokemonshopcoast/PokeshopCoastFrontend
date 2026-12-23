@@ -9,18 +9,20 @@
 import { http, HttpResponse } from 'msw';
 import { MOCK_CATEGORIES, MOCK_CONDITIONS, MOCK_PAYMENT_CONFIG, MOCK_PRODUCTS } from '@/mocks/data/products';
 import { filterProducts } from '@/services/catalog/catalogRepository.mock';
+import { createMockVaultRepository, MOCK_VAULT } from '@/services/vault/vaultRepository.mock';
 import { MOCK_BRANCHES, MOCK_SHIPPING_OPTIONS } from '@/services/shipping/shippingRepository.mock';
 
 export const API = 'http://api.test/api/v1';
 
 /** Lo que el front mandó, para que los tests lo inspeccionen. */
-export const received = { orders: [], contacts: [], customerTokens: [], quotes: [] };
+export const received = { orders: [], contacts: [], customerTokens: [], quotes: [], vaultReceipts: [] };
 
 export function resetReceived() {
   received.orders.length = 0;
   received.contacts.length = 0;
   received.customerTokens.length = 0;
   received.quotes.length = 0;
+  received.vaultReceipts.length = 0;
 }
 
 const paginate = (list, page = 1, size = 12) => ({
@@ -96,6 +98,15 @@ export const handlers = [
       ? HttpResponse.json([{ id: 1, order_code: 'PSC-1', status: 'paid', total: '1000', created_at: '2026-11-01T00:00:00Z' }])
       : HttpResponse.json({ detail: 'Credenciales no provistas.' }, { status: 401 })
   ),
+
+  http.get(`${API}/vault/`, ({ request }) =>
+    request.headers.get('X-Customer-Token') ? HttpResponse.json(MOCK_VAULT) : HttpResponse.json({ detail: 'Credenciales no provistas.' }, { status: 401 })
+  ),
+  http.post(`${API}/vault/receipt/`, async ({ request }) => {
+    const body = await request.json();
+    received.vaultReceipts.push(body);
+    return HttpResponse.json(await createMockVaultRepository().sendReceipt(body.lot_ids));
+  }),
 
   http.post(`${API}/contact/`, async ({ request }) => {
     received.contacts.push(await request.json());

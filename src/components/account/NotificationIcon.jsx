@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2, PackageCheck, Receipt, Store, Truck, Undo2, XCircle } from 'lucide-react';
+import { AlertCircle, Archive, CheckCircle2, PackageCheck, Receipt, Store, Truck, Undo2, XCircle } from 'lucide-react';
 
 /** Ícono y color por tipo de aviso (mismos eventos que apps/notifications/messages.py). */
 const ICONS = {
@@ -10,6 +10,9 @@ const ICONS = {
   order_delivered: { Icon: PackageCheck, tone: 'bg-uns-stage text-coast-ink' },
   order_transfer_rejected: { Icon: AlertCircle, tone: 'bg-coast-red-soft text-coast-red-dark' },
   order_cancelled: { Icon: XCircle, tone: 'bg-coast-red-soft text-coast-red-dark' },
+  claim_ready: { Icon: Archive, tone: 'bg-coast-cream text-coast-ink' },
+  claim_paid: { Icon: CheckCircle2, tone: 'bg-emerald-50 text-emerald-700' },
+  claim_receipt_rejected: { Icon: AlertCircle, tone: 'bg-coast-red-soft text-coast-red-dark' },
   order_refunded: { Icon: Undo2, tone: 'bg-uns-stage text-coast-ink' },
 };
 

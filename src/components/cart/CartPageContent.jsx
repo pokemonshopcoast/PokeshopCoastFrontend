@@ -1,18 +1,20 @@
 'use client';
-import { selectSubtotal, useCartStore } from '@/store/cartStore';
+import { selectCount, selectSubtotal, useCartStore } from '@/store/cartStore';
 import { useHydrated } from '@/hooks/useHydrated';
 import { formatPrice } from '@/domain/money';
 import Button from '@/components/ui/Button';
 import CartLine from './CartLine';
+import VaultLines from './VaultLines';
 import { CartPageSkeleton } from '@/components/cart/CartSkeletons';
 
 export default function CartPageContent() {
   const hydrated = useHydrated();
   const items = useCartStore((s) => s.items);
   const subtotal = useCartStore(selectSubtotal);
+  const isEmpty = useCartStore(selectCount) === 0;
 
   if (!hydrated) return <CartPageSkeleton />;
-  if (items.length === 0) {
+  if (isEmpty) {
     return (
       <div className="py-16 text-center">
         <p className="text-coast-gray">Todavía no agregaste nada.</p>
@@ -27,6 +29,7 @@ export default function CartPageContent() {
         {items.map((item) => (
           <CartLine key={item.id} item={item} />
         ))}
+        <VaultLines />
       </ul>
       <aside className="fade-up h-fit border border-uns-hairline bg-white p-5 sm:p-6 lg:sticky lg:top-24" style={{ '--delay': '0.12s' }}>
         <div className="flex justify-between text-lg font-bold">

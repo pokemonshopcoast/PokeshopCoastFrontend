@@ -1,5 +1,5 @@
 import { getShippingMethod } from '../shipping/shippingMethods';
-import { getPaymentMethod } from '../payments/paymentMethods';
+import { getPaymentMethod, nextStepFor } from '../payments/paymentMethods';
 import { isValidEmail } from '@/domain/passwordRules';
 
 export const EMPTY_CHECKOUT_FORM = Object.freeze({
@@ -42,7 +42,7 @@ export function validateCheckout(form) {
  * el origen llega por parámetro. El backend solo confía en product_id+quantity
  * y recalcula precios, stock y descuentos.
  */
-export function buildOrderPayload(form, items, { discountCode = '', receipt = null, origin = '', checkoutToken = '' } = {}) {
+export function buildOrderPayload(form, items, { vault = [], discountCode = '', receipt = null, origin = '', checkoutToken = '' } = {}) {
   const shipping = getShippingMethod(form.shipping_method);
   if (!shipping) throw new Error(`Método de envío desconocido: ${form.shipping_method}`);
 
@@ -60,6 +60,7 @@ export function buildOrderPayload(form, items, { discountCode = '', receipt = nu
       ? { receipt_token: receipt.token, receipt_name: receipt.name, receipt_content_type: receipt.content_type }
       : {}),
     items: items.map((item) => ({ product_id: item.id, quantity: item.quantity })),
+    ...(vault.length ? { vault_cards: vault.map((card) => card.id) } : {}),
   };
 }
 
@@ -124,19 +125,19 @@ export function createOrderService(repository) {
     uploadReceipt: (file) => repository.uploadReceipt(file),
 
     /** `receipt`: comprobante ya subido (uploadReceipt). Si no viene, se sube `receiptFile` acá. Sin ninguno, la orden va sin comprobante. */
-    async placeOrder({ form, items, discountCode, receiptFile, receipt: uploaded = null, origin, checkoutToken }) {
+    async placeOrder({ form, items, vault = [], discountCode, receiptFile, receipt: uploaded = null, origin, checkoutToken }) {
       const payment = getPaymentMethod(form.payment_method);
       const errors = validateCheckout(form);
       if (Object.keys(errors).length > 0) {
         throw Object.assign(new Error('Revisá los datos marcados.'), { fieldErrors: errors });
       }
-      if (!items?.length) throw new Error('Tu carrito está vacío.');
+      if (!items?.length && !vault.length) throw new Error('Tu carrito está vacío.');
 
       const receipt = payment.acceptsReceipt ? uploaded || (receiptFile ? await repository.uploadReceipt(receiptFile) : null) : null;
       const response = await repository.createOrder(
-        buildOrderPayload(form, items, { discountCode, receipt, origin, checkoutToken })
+        buildOrderPayload(form, items, { vault, discountCode, receipt, origin, checkoutToken })
       );
-      return { order: response?.order || response, claimToken: response?.claim_token || '', next: payment.nextStep(response) };
+      return { order: response?.order || response, claimToken: response?.claim_token || '', next: nextStepFor(response, payment) };
     },
   };
 }

@@ -121,7 +121,7 @@ export function PaymentSelector({ form, errors, methods, totals, setField }) {
   );
 }
 
-function SummaryLines({ items }) {
+function SummaryLines({ items, vault }) {
   return (
     <ul className="space-y-3">
       {items.map((item) => (
@@ -132,6 +132,16 @@ function SummaryLines({ items }) {
           </span>
           <span className="line-clamp-2 min-w-0 flex-1 text-[12px] font-semibold">{item.name}</span>
           <span className="whitespace-nowrap text-[13px] font-bold">{formatPrice(Number(item.final_price) * item.quantity)}</span>
+        </li>
+      ))}
+      {vault.map((card) => (
+        <li key={`vault-${card.id}`} className="flex items-center gap-3">
+          <Thumb src={card.image_url} className="h-14 w-11 shrink-0 bg-uns-stage object-contain p-1" />
+          <span className="min-w-0 flex-1 text-[12px] font-semibold">
+            <span className="line-clamp-2">{card.name}</span>
+            <span className="block font-normal text-uns-muted">De tu vault</span>
+          </span>
+          <span className="whitespace-nowrap text-[12px] font-bold text-emerald-700">Ya pagada</span>
         </li>
       ))}
     </ul>
@@ -173,9 +183,9 @@ function Totals({ totals, discount, paymentMethod }) {
  * Resumen plegable arriba del formulario, solo en mobile: el total se ve desde
  * el primer momento sin bajar hasta el final.
  */
-export function MobileSummary({ items, totals, discount, paymentMethod }) {
+export function MobileSummary({ items, vault = [], totals, discount, paymentMethod }) {
   const [open, setOpen] = useState(false);
-  const count = items.reduce((n, i) => n + i.quantity, 0);
+  const count = items.reduce((n, i) => n + i.quantity, 0) + vault.length;
   return (
     <div className="fade-up border border-uns-hairline bg-white lg:hidden">
       <button
@@ -193,7 +203,7 @@ export function MobileSummary({ items, totals, discount, paymentMethod }) {
       <div className={`collapse-rows ${open ? 'is-open' : ''}`}>
         <div className="overflow-hidden">
           <div className="space-y-4 px-5 pb-5">
-            <SummaryLines items={items} />
+            <SummaryLines items={items} vault={vault} />
             <Totals totals={totals} discount={discount} paymentMethod={paymentMethod} />
           </div>
         </div>
@@ -202,7 +212,7 @@ export function MobileSummary({ items, totals, discount, paymentMethod }) {
   );
 }
 
-export function OrderSummary({ items, totals, discount, paymentMethod, onRedeem, onRemoveDiscount, children }) {
+export function OrderSummary({ items, vault = [], totals, discount, paymentMethod, onRedeem, onRemoveDiscount, children }) {
   const [code, setCode] = useState('');
   const redeem = () => code.trim() && onRedeem(code.trim());
 
@@ -210,7 +220,7 @@ export function OrderSummary({ items, totals, discount, paymentMethod, onRedeem,
     <aside className="fade-up min-w-0 border border-uns-hairline bg-white p-5 sm:p-6 lg:sticky lg:top-24" style={{ '--delay': '0.15s' }}>
       <h2 className="mb-5 font-heading text-[20px] font-bold uppercase leading-none sm:text-[22px]">Tu pedido</h2>
       <div className="mb-5">
-        <SummaryLines items={items} />
+        <SummaryLines items={items} vault={vault} />
       </div>
 
       {discount.code && (

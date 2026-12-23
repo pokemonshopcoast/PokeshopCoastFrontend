@@ -26,9 +26,10 @@ const ZIP = /^\d{4}$/;
 export const canQuote = (form) => ZIP.test((form.shipping_zip || '').trim()) && Boolean(form.shipping_province) && (form.shipping_city || '').trim().length >= 2;
 
 /** Identifica la cotización: si cambia el destino o el carrito, se vuelve a cotizar. */
-export const quoteKey = (form, items) =>
+export const quoteKey = (form, items, vault = []) =>
   [form.shipping_zip?.trim(), form.shipping_province, form.shipping_city?.trim().toLowerCase(),
-    items.map((i) => `${i.id}x${i.quantity}`).sort().join(',')].join('|');
+    items.map((i) => `${i.id}x${i.quantity}`).sort().join(','),
+    vault.map((card) => card.id).sort().join(',')].join('|');
 
 export const methodForKind = (kind) => (kind === BRANCH ? 'envia_branch' : 'envia_home');
 

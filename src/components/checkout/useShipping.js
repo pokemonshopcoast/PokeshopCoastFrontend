@@ -16,10 +16,10 @@ const defaultOption = (options) => options.find((o) => o.kind === HOME) || optio
  *   - sucursales del correo cuando la opción es "a sucursal"
  *   - direcciones guardadas del cliente y "guardar esta dirección"
  */
-export function useShipping({ form, items, setFields, loggedIn }) {
+export function useShipping({ form, items, vault = [], setFields, loggedIn, onVaultChanged }) {
   const services = getServices();
   const delivery = form.shipping_method === 'pickup_store' ? 'pickup' : 'ship';
-  const key = delivery === 'ship' && canQuote(form) ? quoteKey(form, items) : '';
+  const key = delivery === 'ship' && canQuote(form) ? quoteKey(form, items, vault) : '';
 
   const [quotes, setQuotes] = useState({ status: 'idle', options: [], error: '', key: '' });
   const [retries, setRetries] = useState(0);
@@ -55,7 +55,7 @@ export function useShipping({ form, items, setFields, loggedIn }) {
       const f = formRef.current;
       try {
         const { options = [] } = await services.shipping.quote({
-          items, zip: f.shipping_zip.trim(), province: f.shipping_province, city: f.shipping_city.trim(),
+          items, vault, zip: f.shipping_zip.trim(), province: f.shipping_province, city: f.shipping_city.trim(),
           street: f.shipping_address?.trim() || '', number: f.shipping_street_number?.trim() || '',
         });
         if (mine !== sequence.current) return;
@@ -67,6 +67,7 @@ export function useShipping({ form, items, setFields, loggedIn }) {
         if (mine !== sequence.current) return;
         setQuotes({ status: 'error', options: [], error: error.message || 'No pudimos cotizar el envío.', key });
         choose(null);
+        if (error.data?.code === 'vault_changed') onVaultChanged?.();
       }
     }, QUOTE_DELAY_MS);
     return () => clearTimeout(timer);

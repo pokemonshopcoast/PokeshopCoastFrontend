@@ -43,7 +43,8 @@ export default function CheckoutResult({ variant }) {
   const clear = useCartStore((s) => s.clear);
   const [order, setOrder] = useState(null);
   // MP vuelve con payment_id; si el comprador cerró antes, solo con ?code= (se busca el pago por el código).
-  const fromMercadoPago = Boolean(params.get('payment_id') || (params.get('code') && params.get('transfer') !== '1'));
+  const isFree = params.get('sincargo') === '1';
+  const fromMercadoPago = Boolean(params.get('payment_id') || (params.get('code') && params.get('transfer') !== '1' && !isFree));
   const [verifying, setVerifying] = useState(fromMercadoPago);
   const cfg = VARIANTS[variant];
   const isTransfer = params.get('transfer') === '1';
@@ -77,7 +78,7 @@ export default function CheckoutResult({ variant }) {
   return (
     <section className="container-site flex flex-col items-center py-24 text-center">
       <span className="result-pop"><Icon size={56} strokeWidth={1.5} className={cfg.tone} /></span>
-      <h1 className="result-rise mt-6 font-display text-4xl font-extrabold tracking-[-0.03em] sm:text-5xl">{coordinate ? '¡Recibimos tu pedido!' : cfg.title}</h1>
+      <h1 className="result-rise mt-6 font-display text-4xl font-extrabold tracking-[-0.03em] sm:text-5xl">{coordinate ? '¡Recibimos tu pedido!' : isFree ? '¡Listo!' : cfg.title}</h1>
       {verifying && (
         <p className="mt-4 text-coast-gray" role="status">
           <span className="sr-only">Verificando el pago…</span>
@@ -90,7 +91,9 @@ export default function CheckoutResult({ variant }) {
         </p>
       )}
       <p className="mt-4 max-w-md text-[15px] text-coast-gray">
-        {variant === 'success' && (coordinate
+        {variant === 'success' && (isFree
+          ? 'Te avisamos por email cuando tus cartas estén listas para retirar.'
+          : coordinate
           ? 'Tus productos quedaron reservados. Para terminar la compra, coordiná el pago con la tienda por WhatsApp. También te enviamos por email los datos para transferir.'
           : isTransfer
           ? 'Recibimos tu comprobante. Confirmamos la transferencia y te avisamos por email.'

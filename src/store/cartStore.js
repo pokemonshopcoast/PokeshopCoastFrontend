@@ -2,6 +2,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { addLine, itemCount, setLineQuantity, subtotalOf, syncLines } from '@/domain/cart';
+import { toVaultLine } from '@/domain/vault';
 
 const NO_DISCOUNT = { discountCode: null, discountPercent: 0, discountFixed: 0, discountMinTotal: 0, discountExcludesSealed: false };
 
@@ -10,6 +11,8 @@ export const useCartStore = create(
   persist(
     (set, get) => ({
       items: [],
+      // Cartas del vault elegidas para este envío: ya están pagas, no suman al subtotal.
+      vault: [],
       ...NO_DISCOUNT,
       isOpen: false,
 
@@ -25,7 +28,18 @@ export const useCartStore = create(
       setQuantity: (id, quantity) => set({ items: setLineQuantity(get().items, id, quantity) }),
       remove: (id) => set({ items: get().items.filter((item) => item.id !== id) }),
       sync: (freshProducts) => set({ items: syncLines(get().items, freshProducts) }),
-      clear: () => set({ items: [], ...NO_DISCOUNT }),
+      clear: () => set({ items: [], vault: [], ...NO_DISCOUNT }),
+
+      setVault: (cards) => set({ vault: cards.map(toVaultLine) }),
+      toggleVault: (card) => {
+        const { vault } = get();
+        set({ vault: vault.some((c) => c.id === card.id) ? vault.filter((c) => c.id !== card.id) : [...vault, toVaultLine(card)] });
+      },
+      /** Deja solo las que siguen disponibles (`ids`); si no cambia nada, no redibuja. */
+      keepVault: (ids) => {
+        const kept = get().vault.filter((card) => ids.includes(card.id));
+        if (kept.length !== get().vault.length) set({ vault: kept });
+      },
 
       applyDiscount: ({ code, percent = 0, fixed = 0, min_order_total: minTotal = 0, excludes_sealed: excludesSealed = false }) =>
         set({
@@ -43,8 +57,9 @@ export const useCartStore = create(
       // de prueba que no existen. Se descartan una vez al actualizar.
       version: 2,
       migrate: () => ({ items: [], ...NO_DISCOUNT }),
-      partialize: ({ items, discountCode, discountPercent, discountFixed, discountMinTotal, discountExcludesSealed }) => ({
+      partialize: ({ items, vault, discountCode, discountPercent, discountFixed, discountMinTotal, discountExcludesSealed }) => ({
         items,
+        vault,
         discountCode,
         discountPercent,
         discountFixed,
@@ -55,5 +70,5 @@ export const useCartStore = create(
   )
 );
 
-export const selectCount = (state) => itemCount(state.items);
+export const selectCount = (state) => itemCount(state.items) + state.vault.length;
 export const selectSubtotal = (state) => subtotalOf(state.items);
