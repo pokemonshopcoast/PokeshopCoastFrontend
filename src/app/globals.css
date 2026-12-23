@@ -4069,4 +4069,8 @@ html.promo-banner-lock body { overflow: hidden !important; }
   body:has(.vault-bar) .wa-float { bottom: calc(118px + env(safe-area-inset-bottom)); }
   body:has(.vault-bar) .bot-float { bottom: calc(184px + env(safe-area-inset-bottom)); }
 }
+@media (min-width: 1024px) {
+  body:has(.vault-bar) .wa-float { bottom: 100px; }
+  body:has(.vault-bar) .bot-float { bottom: 166px; }
+}
 @media (prefers-reduced-motion: reduce) { .vault-bar { animation: none; } .vault-card__art, .vault-card__check { transition: none; } }

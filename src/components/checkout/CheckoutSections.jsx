@@ -5,6 +5,7 @@ import { ChevronDown } from 'lucide-react';
 import Field from '@/components/ui/Field';
 import { formatPrice } from '@/domain/money';
 import { PaymentMark } from './Brands';
+import VaultSuggestion from '@/components/vault/VaultSuggestion';
 import Thumb from '@/components/ui/Thumb';
 
 export function Step({ number, title, children, delay = 0 }) {
@@ -221,6 +222,7 @@ export function OrderSummary({ items, vault = [], totals, discount, paymentMetho
       <h2 className="mb-5 font-heading text-[20px] font-bold uppercase leading-none sm:text-[22px]">Tu pedido</h2>
       <div className="mb-5">
         <SummaryLines items={items} vault={vault} />
+        <VaultSuggestion className="mt-4" />
       </div>
 
       {discount.code && (

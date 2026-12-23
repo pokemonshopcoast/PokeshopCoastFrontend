@@ -10,7 +10,7 @@ export const LOT_STATUS = Object.freeze({
   pending: { label: 'Falta pagar', tone: 'muted' },
   due_soon: { label: 'Por vencer', tone: 'amber' },
   overdue: { label: 'Vencido', tone: 'red' },
-  review: { label: 'Revisando tu comprobante', tone: 'blue' },
+  review: { label: 'En revisión', tone: 'blue' },
   paid: { label: 'Pago', tone: 'green' },
 });
 
@@ -24,6 +24,16 @@ export const CARD_STATUS = Object.freeze({
 export const toVaultLine = ({ id, name, detail = '', image_url = '' }) => ({ id, name, detail, image_url });
 
 export const availableCards = (lots) => lots.flatMap((lot) => lot.cards).filter((card) => card.status === 'available');
+
+/** Lo disponible, claim por claim (el más nuevo primero): participa en varias subastas por semana. */
+export function claimsToShip(lots = []) {
+  const byDate = new Map();
+  lots.forEach((lot) => {
+    const cards = availableCards([lot]);
+    if (cards.length) byDate.set(lot.date, [...(byDate.get(lot.date) || []), ...cards]);
+  });
+  return [...byDate].map(([date, cards]) => ({ date, cards })).sort((a, b) => b.date.localeCompare(a.date));
+}
 
 /** Todo lo que muestra el vault, separado por lo que se puede hacer con cada cosa. */
 export function summarizeVault(lots = []) {

@@ -5,6 +5,7 @@ import { formatPrice } from '@/domain/money';
 import Button from '@/components/ui/Button';
 import CartLine from './CartLine';
 import VaultLines from './VaultLines';
+import VaultSuggestion from '@/components/vault/VaultSuggestion';
 import { CartPageSkeleton } from '@/components/cart/CartSkeletons';
 
 export default function CartPageContent() {
@@ -37,6 +38,7 @@ export default function CartPageContent() {
           <span>{formatPrice(subtotal)}</span>
         </div>
         <p className="mt-2 text-[12px] text-coast-gray">Envío, descuentos y recargos se calculan en el checkout.</p>
+        <VaultSuggestion className="mt-5" />
         <Button href="/checkout" size="lg" block className="mt-6">Finalizar compra</Button>
       </aside>
     </div>

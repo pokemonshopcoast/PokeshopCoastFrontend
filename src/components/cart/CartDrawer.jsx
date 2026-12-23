@@ -9,6 +9,7 @@ import { getServices } from '@/services/container';
 import Link from '@/components/ui/Link';
 import CartLine from './CartLine';
 import VaultLines from './VaultLines';
+import VaultSuggestion from '@/components/vault/VaultSuggestion';
 
 export default function CartDrawer() {
   const isOpen = useCartStore((s) => s.isOpen);
@@ -63,6 +64,8 @@ export default function CartDrawer() {
             <X size={18} />
           </button>
         </div>
+
+        <VaultSuggestion active={isOpen} className="mx-6 mt-4" />
 
         {isEmpty ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">

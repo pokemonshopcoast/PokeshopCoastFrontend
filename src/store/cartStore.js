@@ -31,6 +31,14 @@ export const useCartStore = create(
       clear: () => set({ items: [], vault: [], ...NO_DISCOUNT }),
 
       setVault: (cards) => set({ vault: cards.map(toVaultLine) }),
+      /** Un claim entero: lo suma, o lo saca si ya estaba todo elegido. */
+      toggleClaim: (cards) => {
+        const { vault } = get();
+        const ids = cards.map((card) => card.id);
+        const rest = vault.filter((card) => !ids.includes(card.id));
+        const wasAll = vault.length - rest.length === cards.length;
+        set({ vault: wasAll ? rest : [...rest, ...cards.map(toVaultLine)] });
+      },
       toggleVault: (card) => {
         const { vault } = get();
         set({ vault: vault.some((c) => c.id === card.id) ? vault.filter((c) => c.id !== card.id) : [...vault, toVaultLine(card)] });

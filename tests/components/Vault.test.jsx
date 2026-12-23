@@ -2,6 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import VaultSection from '@/components/vault/VaultSection';
 import VaultTeaser from '@/components/vault/VaultTeaser';
+import VaultSuggestion from '@/components/vault/VaultSuggestion';
 import CartPageContent from '@/components/cart/CartPageContent';
 import { SessionProvider } from '@/components/auth/SessionProvider';
 import { createServices, setServicesForTesting } from '@/services/container';
@@ -14,6 +15,12 @@ beforeAll(() => {
   URL.createObjectURL = () => 'blob:x';
   URL.revokeObjectURL = () => {};
 });
+
+const session = (event, user) => ({
+  auth: { enabled: true, onChange: (cb) => { cb(event, user && { accessToken: 't', user }); return () => {}; }, signOut: vi.fn() },
+  customer: { syncSession: async () => ({}) },
+});
+const logged = (children) => render(<SessionProvider services={session('SIGNED_IN', { id: 'u', email: 'ash@coast.com' })}>{children}</SessionProvider>);
 
 function use(vault = createMockVaultRepository()) {
   const services = { ...createServices({ useMocks: true }), vault };
@@ -63,6 +70,20 @@ describe('<VaultSection />', () => {
     expect(within(button).getAllByText('Mew ex')).toHaveLength(2);
   });
 
+  it('agrupa por claim y deja elegir uno entero', async () => {
+    const paid = MOCK_VAULT.lots[2];
+    const newer = { ...paid, id: 9, date: '2026-12-18', cards: [{ ...paid.cards[0], id: 91, name: 'Mewtwo' }, { ...paid.cards[0], id: 92, name: 'Gengar' }] };
+    use(createMockVaultRepository({ lots: [paid, newer] }));
+    render(<VaultSection />);
+    const claims = await screen.findAllByRole('region', { name: /^Claim del/ });
+    expect(claims.map((region) => region.getAttribute('aria-label'))).toEqual(['Claim del 18/12', 'Claim del 06/12']);
+    fireEvent.click(screen.getByRole('button', { name: 'Pikachu' }));
+    fireEvent.click(within(claims[0]).getByRole('button', { name: 'Elegir claim' }));
+    expect(selection()).toEqual([12, 91, 92]);
+    fireEvent.click(within(claims[0]).getByRole('button', { name: 'Quitar claim' }));
+    expect(selection()).toEqual([12]);
+  });
+
   it('una carta elegida que ya salió en otro pedido se saca sola', async () => {
     useCartStore.getState().setVault([{ id: 12, name: 'Pikachu' }, { id: 13, name: 'Lugia' }]);
     render(<VaultSection />);
@@ -82,9 +103,11 @@ describe('<VaultSection />', () => {
     fireEvent.change(dialog.querySelector('input[type=file]'), { target: { files: [new File(['x'], 'c.pdf', { type: 'application/pdf' })] } });
     await waitFor(() => expect(send).toBeEnabled());
     fireEvent.click(send);
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(await within(dialog).findByText('¡Gracias! Ya lo recibimos')).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Volver a mi vault' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(sendReceipt).toHaveBeenCalledWith([3], 'rcpt-1');
-    expect(screen.getByText('Revisando tu comprobante')).toBeInTheDocument();
+    expect(screen.getByText('En revisión')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Pagar $5.000' })).toBeInTheDocument();
   });
 
@@ -130,11 +153,29 @@ describe('vault en el resto del sitio', () => {
 
   it('el carrito con solo cartas del vault no está vacío y se pueden sacar', () => {
     useCartStore.getState().setVault([{ id: 11, name: 'Charizard ex' }]);
-    render(<CartPageContent />);
+    logged(<CartPageContent />);
     expect(screen.getByText('Ya pagada')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Finalizar compra' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'No mandar Charizard ex' }));
     expect(screen.getByText('Todavía no agregaste nada.')).toBeInTheDocument();
+  });
+
+  it('sugiere sumar todo el vault al envío y desaparece cuando ya está', async () => {
+    useCartStore.getState().setVault([{ id: 11, name: 'Charizard ex' }]);
+    logged(<VaultSuggestion />);
+    expect(await screen.findByText('Tenés 1 carta más en tu vault')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Sumar todas' }));
+    expect(selection()).toEqual([11, 12]);
+    expect(screen.queryByText(/en tu vault/)).toBeNull();
+  });
+
+  it('sin sesión o con el carrito cerrado no consulta nada', async () => {
+    const services = use();
+    const get = vi.spyOn(services.vault, 'get');
+    render(<SessionProvider services={session('SIGNED_OUT', null)}><VaultSuggestion /></SessionProvider>);
+    logged(<VaultSuggestion active={false} />);
+    await act(async () => {});
+    expect(get).not.toHaveBeenCalled();
   });
 
   it('al cerrar sesión las cartas salen del carrito y los productos quedan', async () => {

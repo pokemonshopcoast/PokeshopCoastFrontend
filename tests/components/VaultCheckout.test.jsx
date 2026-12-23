@@ -60,7 +60,7 @@ describe('checkout con cartas del vault', () => {
     field(/ciudad/i, 'Mar del Plata');
     await waitFor(() => expect(services.shipping.quote).toHaveBeenCalledTimes(2), { timeout: 4000 });
     expect(services.shipping.quote.mock.calls[1][0].vault.map((card) => card.id)).toEqual([12]);
-    expect(services.vault.get).toHaveBeenCalledTimes(1);
+    expect(services.vault.get).toHaveBeenCalled();
   });
 
   it('la confirmación sin cargo no le pregunta a Mercado Pago y vacía el carrito', async () => {

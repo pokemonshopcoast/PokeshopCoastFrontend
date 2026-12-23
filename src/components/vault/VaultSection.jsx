@@ -5,7 +5,7 @@ import { getServices } from '@/services/container';
 import { useAsync } from '@/hooks/useAsync';
 import { useCartStore } from '@/store/cartStore';
 import { formatPrice } from '@/domain/money';
-import { countCards, summarizeVault } from '@/domain/vault';
+import { claimsToShip, countCards, shortDate, summarizeVault } from '@/domain/vault';
 import { whatsappLink } from '@/config/site';
 import Button from '@/components/ui/Button';
 import { Collapsible, EmptyState, SkeletonRows } from '@/components/account/ui';
@@ -20,6 +20,7 @@ export default function VaultSection() {
   const selection = useCartStore((s) => s.vault);
   const setVault = useCartStore((s) => s.setVault);
   const toggleVault = useCartStore((s) => s.toggleVault);
+  const toggleClaim = useCartStore((s) => s.toggleClaim);
   const keepVault = useCartStore((s) => s.keepVault);
 
   // Lo elegido vive en el carrito: si algo ya salió en otro pedido, se saca.
@@ -34,6 +35,7 @@ export default function VaultSection() {
 
   const { total, unpaid, owed, available, sent } = summarizeVault(vault.lots);
   const payable = unpaid.filter((lot) => lot.status !== 'review');
+  const chosen = new Set(selection.map((card) => card.id));
   const allSelected = available.length > 0 && selection.length === available.length;
 
   return (
@@ -56,7 +58,7 @@ export default function VaultSection() {
       {unpaid.length > 0 && (
         <section aria-labelledby="vault-unpaid">
           <div className="mb-3 flex items-center justify-between gap-3 md:mb-4">
-            <h2 id="vault-unpaid" className="font-heading text-[20px] font-bold leading-none md:text-[26px]">Por pagar</h2>
+            <h2 id="vault-unpaid" className="font-heading text-[20px] font-bold leading-none md:text-[26px]">{payable.length ? 'Por pagar' : 'Pagos en revisión'}</h2>
             {payable.length > 0 && <Button variant="accent" onClick={() => setPaying(true)}>Pagar {formatPrice(owed)}</Button>}
           </div>
           <UnpaidLots lots={unpaid} />
@@ -72,8 +74,20 @@ export default function VaultSection() {
             </button>
           </div>
           <p className="mb-4 text-[14px] text-uns-muted">Elegí las que querés recibir. Podés sumar productos de la tienda y pagás un solo envío.</p>
-          <div className="vault-grid stagger">
-            {available.map((card) => <SelectableCard key={card.id} card={card} selected={selection.some((c) => c.id === card.id)} onToggle={toggleVault} />)}
+          <div className="space-y-8">
+            {claimsToShip(vault.lots).map(({ date, cards }) => (
+              <section key={date} aria-label={`Claim del ${shortDate(date)}`}>
+                <div className="mb-3 flex items-center justify-between gap-3 border-b border-coast-line">
+                  <h3 className="text-[15px] font-bold">Claim del {shortDate(date)} <span className="font-normal text-uns-muted">· {countCards(cards.length)}</span></h3>
+                  <button type="button" onClick={() => toggleClaim(cards)} className="min-h-[44px] shrink-0 text-[13px] font-semibold text-uns-muted hover:text-coast-ink">
+                    {cards.every((card) => chosen.has(card.id)) ? 'Quitar claim' : 'Elegir claim'}
+                  </button>
+                </div>
+                <div className="vault-grid stagger">
+                  {cards.map((card) => <SelectableCard key={card.id} card={card} selected={chosen.has(card.id)} onToggle={toggleVault} />)}
+                </div>
+              </section>
+            ))}
           </div>
           {selection.length > 0 && (
             <div className="vault-bar" role="status">
@@ -91,7 +105,7 @@ export default function VaultSection() {
         </Collapsible>
       )}
 
-      {paying && <PayClaims lots={payable} onClose={() => setPaying(false)} onSent={(next) => { setData(next); setPaying(false); }} />}
+      {paying && <PayClaims lots={payable} onClose={() => setPaying(false)} onSent={setData} />}
     </div>
   );
 }

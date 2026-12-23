@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { getServices } from '@/services/container';
 import { formatPrice, toNumber } from '@/domain/money';
 import { countCards, shortDate } from '@/domain/vault';
@@ -14,10 +14,24 @@ import { useReceipt } from '@/components/checkout/useReceipt';
 
 /**
  * Pagar los claims: elige qué días paga, ve los datos y manda UN comprobante
- * por todo. `onSent` recibe el vault ya actualizado.
+ * por todo. `onSent` recibe el vault ya actualizado; acá queda el agradecimiento.
  */
-export default function PayClaims({ lots, onSent, onClose }) {
+function Thanks({ onClose }) {
+  return (
+    <div className="flex flex-col items-center px-6 py-12 text-center sm:px-10" role="status">
+      <span className="result-pop text-emerald-600"><CheckCircle2 size={56} strokeWidth={1.5} /></span>
+      <h2 id="pay-claims-title" className="mt-5 font-heading text-[30px] font-bold leading-tight">¡Gracias! Ya lo recibimos</h2>
+      <p className="mt-3 max-w-sm text-[15px] text-coast-gray">Tu pago queda en revisión. Apenas lo confirmemos te avisamos en la campanita y por mail, y vas a poder pedir el envío.</p>
+      <button type="button" onClick={onClose} className={buttonClass({ size: 'lg', className: 'mt-8' })}>Volver a mi vault</button>
+    </div>
+  );
+}
+
+export default function PayClaims({ lots: initialLots, onSent, onClose }) {
   const ref = useRef(null);
+  // Al mandar el comprobante dejan de estar «por pagar»: acá se siguen viendo los mismos.
+  const [lots] = useState(initialLots);
+  const [sent, setSent] = useState(false);
   const [chosen, setChosen] = useState(() => lots.map((lot) => lot.id));
   const [sending, setSending] = useState(false);
   const { receipt, pickReceipt } = useReceipt();
@@ -31,8 +45,8 @@ export default function PayClaims({ lots, onSent, onClose }) {
     setSending(true);
     try {
       const vault = await getServices().vault.sendReceipt(chosen, receipt.data.token);
-      toast.success('Recibimos tu comprobante. Te avisamos cuando lo confirmemos.');
       onSent(vault);
+      setSent(true);
     } catch (error) {
       toast.error(error.message);
       setSending(false);
@@ -41,6 +55,8 @@ export default function PayClaims({ lots, onSent, onClose }) {
 
   return (
     <dialog ref={ref} className="transfer-step" aria-labelledby="pay-claims-title" onCancel={(e) => { e.preventDefault(); if (!sending) onClose(); }}>
+      {sent ? <Thanks onClose={onClose} /> : (
+      <>
       <div className="border-b border-coast-line px-5 py-4 sm:px-7">
         <button type="button" onClick={onClose} disabled={sending} className="inline-flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.06em] text-uns-muted hover:text-coast-ink">
           <ArrowLeft size={14} /> Volver
@@ -88,6 +104,8 @@ export default function PayClaims({ lots, onSent, onClose }) {
           {sending ? 'Enviando…' : 'Enviar comprobante'}
         </button>
       </div>
+      </>
+      )}
     </dialog>
   );
 }
