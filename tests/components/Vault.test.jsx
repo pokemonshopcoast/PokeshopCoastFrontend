@@ -53,6 +53,16 @@ describe('<VaultSection />', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
+  it('si la foto no carga, queda el nombre de la carta', async () => {
+    const card = { id: 1, name: 'Mew ex', detail: '', image_url: 'https://x.test/rota.webp', price: '1', status: 'available', order_code: '' };
+    use(createMockVaultRepository({ lots: [{ ...MOCK_VAULT.lots[2], cards: [card] }] }));
+    render(<VaultSection />);
+    const button = await screen.findByRole('button', { name: 'Mew ex' });
+    fireEvent.error(button.querySelector('img'));
+    expect(button.querySelector('img')).toBeNull();
+    expect(within(button).getAllByText('Mew ex')).toHaveLength(2);
+  });
+
   it('una carta elegida que ya salió en otro pedido se saca sola', async () => {
     useCartStore.getState().setVault([{ id: 12, name: 'Pikachu' }, { id: 13, name: 'Lugia' }]);
     render(<VaultSection />);

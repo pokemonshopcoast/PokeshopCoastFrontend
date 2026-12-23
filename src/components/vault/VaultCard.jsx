@@ -1,15 +1,17 @@
 'use client';
+import { useState } from 'react';
 import { Check } from 'lucide-react';
 import Link from '@/components/ui/Link';
 import { CARD_STATUS } from '@/domain/vault';
 
-/** La carta como en un binder: la foto manda. Sin foto, el nombre ocupa su lugar. */
+/** La carta como en un binder: la foto manda. Sin foto (o si no carga), el nombre ocupa su lugar. */
 function CardArt({ card }) {
+  const [failed, setFailed] = useState(false);
   return (
     <span className="vault-card__art">
-      {card.image_url
+      {card.image_url && !failed
         // eslint-disable-next-line @next/next/no-img-element
-        ? <img src={card.image_url} alt="" loading="lazy" decoding="async" />
+        ? <img src={card.image_url} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />
         : <span className="vault-card__blank">{card.name}</span>}
     </span>
   );
