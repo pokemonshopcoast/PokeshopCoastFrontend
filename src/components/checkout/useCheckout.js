@@ -6,6 +6,7 @@ import { getServices } from '@/services/container';
 import { EMPTY_CHECKOUT_FORM, validateCheckout } from '@/services/orders/orderService';
 import { useShipping } from './useShipping';
 import { useReceipt } from './useReceipt';
+import { shipsFree } from '@/services/shipping/shippingMethods';
 import { formatPrice } from '@/domain/money';
 import { enabledPaymentMethods, getPaymentMethod } from '@/services/payments/paymentMethods';
 import { cardSurchargePercent } from '@/domain/pricing';
@@ -201,7 +202,7 @@ export function useCheckout() {
       discountBase: discount.base ?? subtotal,
       discountPercent: discount.percent,
       discountFixed: discount.fixed,
-      shipping: freeShipping.applies && quoted != null ? 0 : quoted,
+      shipping: shipsFree(freeShipping, shipping.selected) ? 0 : quoted,
       surchargePercent: payment?.surchargePercent(config) || 0,
       // Solo para comparar: con los dos medios activos se muestra la diferencia.
       cardSurchargePercent: paymentMethods.length > 1 ? cardSurchargePercent(config) : 0,

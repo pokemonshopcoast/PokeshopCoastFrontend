@@ -125,5 +125,8 @@ export function groupOptions(options = []) {
   };
 }
 
+/** Con el monto alcanzado sale gratis solo la opción más barata a sucursal (misma regla que el backend). */
+export const shipsFree = (freeShipping, option) => Boolean(freeShipping?.applies && option?.kind === BRANCH && option.cheapest);
+
 /** Misma opción en una cotización nueva (otro token): mismo correo, servicio y modalidad. */
 export const sameOption = (a, b) => Boolean(a && b) && a.carrier === b.carrier && a.service === b.service && a.kind === b.kind;

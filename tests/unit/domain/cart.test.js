@@ -102,6 +102,15 @@ describe('freeShippingStatus (envío gratis)', () => {
     expect(freeShippingStatus(config, 100000)).toMatchObject({ applies: true, missing: 0 });
     expect(freeShippingStatus(config, 75000)).toMatchObject({ applies: false, missing: 25000 });
   });
+
+  it('sale gratis solo la opción más barata a sucursal', async () => {
+    const { shipsFree } = await import('@/services/shipping/shippingMethods');
+    const { MOCK_SHIPPING_OPTIONS } = await import('@/services/shipping/shippingRepository.mock');
+    const free = (applies) => MOCK_SHIPPING_OPTIONS.filter((option) => shipsFree({ applies }, option)).map((option) => option.token);
+    expect(free(true)).toEqual(['q-ca-suc']);
+    expect(free(false)).toEqual([]);
+    expect(shipsFree({ applies: true }, null)).toBe(false);
+  });
 });
 
 describe('cupón que excluye sellados', () => {

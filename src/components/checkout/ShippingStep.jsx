@@ -3,7 +3,7 @@ import { Building2, Check, Home, MapPin, RefreshCw, Star, Store, Truck } from 'l
 import Field from '@/components/ui/Field';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { formatPrice } from '@/domain/money';
-import { BRANCH, HOME, PROVINCES, groupOptions } from '@/services/shipping/shippingMethods';
+import { BRANCH, HOME, PROVINCES, groupOptions, shipsFree } from '@/services/shipping/shippingMethods';
 import { CarrierMark } from './Brands';
 
 function Tabs({ value, onChange }) {
@@ -197,12 +197,11 @@ function ShippingOptions({ shipping, form, errors, freeShipping }) {
     );
   }
   const groups = groupOptions(quotes.options);
-  const free = Boolean(freeShipping?.applies);
   const section = (kind, title, Icon) => groups[kind].length > 0 && (
     <div key={kind} className="space-y-2">
       <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-uns-muted"><Icon size={14} /> {title}</p>
       {groups[kind].map((o) => (
-        <OptionRow key={o.token} option={o} checked={selected?.token === o.token} onPick={() => shipping.select(o)} free={free} />
+        <OptionRow key={o.token} option={o} checked={selected?.token === o.token} onPick={() => shipping.select(o)} free={shipsFree(freeShipping, o)} />
       ))}
     </div>
   );

@@ -163,7 +163,7 @@ function Totals({ totals, discount, paymentMethod }) {
       {row('Subtotal', formatPrice(totals.subtotal))}
       {totals.discount > 0 && row(`Descuento ${discount.code || ''}`, `-${formatPrice(totals.discount)}`)}
       {totals.surcharge > 0 && row(`Recargo Mercado Pago (${totals.surchargePercent}%)`, `+${formatPrice(totals.surcharge)}`)}
-      {row('Envío', totals.shipping == null ? (totals.freeShipping?.applies ? 'Gratis' : 'Se calcula con tu dirección') : totals.shipping === 0 ? 'Gratis' : formatPrice(totals.shipping))}
+      {row('Envío', totals.shipping == null ? 'Se calcula con tu dirección' : totals.shipping === 0 ? 'Gratis' : formatPrice(totals.shipping))}
       <FreeShippingHint status={totals.freeShipping} />
       <div className="pt-2">
         {row('Total', formatPrice(totals.total), true)}
@@ -282,7 +282,7 @@ export function FreeShippingHint({ status }) {
   if (status.applies) {
     return (
       <p className="free-ship is-done" role="status">
-        <span aria-hidden="true">✓</span> ¡Tenés envío gratis!
+        <span aria-hidden="true">✓</span> Tenés envío gratis a sucursal con la opción más barata
       </p>
     );
   }
@@ -290,7 +290,7 @@ export function FreeShippingHint({ status }) {
   return (
     <div className="free-ship" role="status">
       <p>
-        Te faltan <strong>{formatPrice(status.missing)}</strong> para el <strong>envío gratis</strong>
+        Te faltan <strong>{formatPrice(status.missing)}</strong> para el <strong>envío gratis a sucursal</strong>
       </p>
       <span className="free-ship__bar" aria-hidden="true"><span style={{ width: `${pct}%` }} /></span>
     </div>

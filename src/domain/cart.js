@@ -122,7 +122,8 @@ export function computeTotals({ subtotal, discountBase = subtotal, discountPerce
 
 /**
  * Envío gratis (lo configura el dueño en Ventas → Envío gratis). Se mide sobre
- * los productos con el cupón aplicado, antes del recargo de Mercado Pago: la
+ * los productos con el cupón aplicado, vale solo para la opción más barata a
+ * sucursal (shipsFree en services/shipping/shippingMethods.js), antes del recargo de Mercado Pago: la
  * misma regla que aplica el backend al crear la orden (el que manda es él).
  * → { enabled, applies, min, missing }
  */
