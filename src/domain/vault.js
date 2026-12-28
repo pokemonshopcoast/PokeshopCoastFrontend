@@ -4,6 +4,7 @@
  * Una claim = lo que se llevó un día. Se abona entera y se envía entera (nunca una
  * carta suelta), sola o con productos de la tienda. El backend valida lo mismo.
  */
+import { itemCount } from './cart';
 import { toNumber } from './money';
 
 export const LOT_STATUS = Object.freeze({
@@ -81,3 +82,9 @@ export function dueText(lot, now = new Date()) {
 
 export const countCards = (n) => `${n} ${n === 1 ? 'carta' : 'cartas'}`;
 export const countClaims = (n) => `${n} ${n === 1 ? 'claim' : 'claims'}`;
+
+/** Lo que lleva el envío: "1 claim · 4 cartas · 2 productos". */
+export function shipmentText(vault, items) {
+  const products = itemCount(items);
+  return [countClaims(groupByClaim(vault).length), countCards(vault.length), products > 0 && `${products} ${products === 1 ? 'producto' : 'productos'}`].filter(Boolean).join(' · ');
+}

@@ -4,7 +4,7 @@ import { AlertCircle, Archive } from 'lucide-react';
 import { getServices } from '@/services/container';
 import { useAsync } from '@/hooks/useAsync';
 import { useCartStore } from '@/store/cartStore';
-import { countCards, summarizeVault } from '@/domain/vault';
+import { summarizeVault } from '@/domain/vault';
 import { whatsappLink } from '@/config/site';
 import Button from '@/components/ui/Button';
 import Link from '@/components/ui/Link';
@@ -12,6 +12,7 @@ import { EmptyState, SkeletonRows } from '@/components/account/ui';
 import SentClaims from './SentClaims';
 import UnpaidClaims from './UnpaidClaims';
 import ReadyClaims from './ReadyClaims';
+import VaultHero from './VaultHero';
 import PayClaims from './PayClaims';
 
 const help = whatsappLink('Hola! Tengo una duda con las cartas de mi vault.');
@@ -33,18 +34,12 @@ export default function VaultSection() {
   }
 
   const { total, unpaid, available, sent } = summarizeVault(vault.lots);
-  const handles = vault.handles || [];
 
   return (
     <div className="vault-page space-y-8 md:space-y-10">
-      <header>
-        <h1 className="font-heading text-[28px] font-bold leading-none md:text-[52px]">Mi vault</h1>
-        {total > 0 && (
-          <p className="mt-2 text-[14px] text-uns-muted md:mt-3">
-            {countCards(total)}{handles.length > 0 && <> · Tu alias en el grupo: <strong className="text-coast-ink">{handles.join(' y ')}</strong></>}
-          </p>
-        )}
-      </header>
+      {total > 0
+        ? <VaultHero total={total} available={available} unpaid={unpaid} sent={sent} />
+        : <h1 className="font-heading text-[28px] font-bold leading-none md:text-[52px]">Mi vault</h1>}
 
       {total === 0 && (
         <EmptyState

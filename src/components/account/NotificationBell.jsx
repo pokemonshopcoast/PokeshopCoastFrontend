@@ -83,7 +83,7 @@ export default function NotificationBell() {
             {results.slice(0, PREVIEW).map((n) => (
               <li key={n.id}>
                 <button type="button" onClick={() => go(n)} className="notification-row w-full text-left">
-                  <NotificationIcon event={n.event} unread={!n.read_at} />
+                  <NotificationIcon event={n.event} images={n.images} unread={!n.read_at} />
                   <span className="min-w-0 flex-1">
                     <span className={`block text-[13px] ${n.read_at ? 'font-medium' : 'font-bold'}`}>{n.title}</span>
                     <span className="mt-0.5 line-clamp-2 block text-[12px] leading-snug text-uns-muted">{n.body}</span>

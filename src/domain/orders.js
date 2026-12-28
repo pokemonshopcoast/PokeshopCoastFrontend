@@ -34,7 +34,7 @@ export const isActiveOrder = (order) => {
 /** Se cobró (aunque después se haya devuelto): define "Pagado con" vs "Medio de pago". */
 export const isPaidOrder = (order) => orderStatus(order.status).step >= 1 || order.status === 'refunded';
 
-export const PAYMENT_LABELS = Object.freeze({ mercadopago: 'Mercado Pago', transfer: 'Transferencia' });
+export const PAYMENT_LABELS = Object.freeze({ mercadopago: 'Mercado Pago', transfer: 'Transferencia', none: 'Sin cargo' });
 
 /** "hace 5 min", "hace 3 h", "ayer", "12 nov". */
 export function timeAgo(iso, now = Date.now()) {

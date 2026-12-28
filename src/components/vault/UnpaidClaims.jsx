@@ -12,10 +12,10 @@ function UnpaidCards({ cards }) {
     <ul className="space-y-3">
       {cards.map((card) => (
         <li key={card.id} className="flex items-center gap-3">
-          <Thumb src={card.image_url} className="h-14 w-10 shrink-0 bg-uns-stage object-contain" />
+          <Thumb src={card.image_url} className="h-[42px] w-[30px] shrink-0 rounded-[3px] bg-uns-stage object-contain" />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[14px] font-semibold">{card.name}</span>
-            <span className="block truncate text-[12px] text-uns-muted">{card.detail}</span>
+            <span className="block break-words text-[14px] leading-snug font-semibold">{card.name}</span>
+            <span className="block break-words text-[12px] text-uns-muted">{card.detail}</span>
           </span>
           <span className="shrink-0 text-[14px] font-bold tabular-nums">{formatPrice(card.price)}</span>
         </li>

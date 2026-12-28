@@ -1,13 +1,15 @@
 'use client';
 import { useCartStore } from '@/store/cartStore';
-import { claimsToShip, countCards, countClaims } from '@/domain/vault';
+import { claimsToShip, shipmentText } from '@/domain/vault';
 import Button from '@/components/ui/Button';
 import { ClaimList, ClaimRow } from './ClaimList';
+import ShipmentProducts from './ShipmentProducts';
 import { CardGrid } from './VaultCard';
 
 /** Lo abonado: cada claim se envía entera; se pueden juntar varias en un solo envío. */
 export default function ReadyClaims({ lots }) {
   const selection = useCartStore((s) => s.vault);
+  const items = useCartStore((s) => s.items);
   const setVault = useCartStore((s) => s.setVault);
   const toggleClaim = useCartStore((s) => s.toggleClaim);
   const claims = claimsToShip(lots);
@@ -24,7 +26,7 @@ export default function ReadyClaims({ lots }) {
     <section aria-labelledby="vault-ready">
       <div className="vault-head">
         <h2 id="vault-ready">Tus claims abonadas</h2>
-        <p>Seleccioná las que querés recibir. Cada claim se envía completa y podés reunir varias en un mismo envío.</p>
+        <p>Seleccioná las que querés recibir. Cada claim se envía completa y podés reunir varias en un mismo envío, junto con productos de la tienda.</p>
       </div>
       <ClaimList all={all}>
         {claims.map((claim) => (
@@ -37,9 +39,10 @@ export default function ReadyClaims({ lots }) {
           </ClaimRow>
         ))}
       </ClaimList>
+      {chosen.length > 0 && <ShipmentProducts />}
       {chosen.length > 0 && (
         <div className="vault-bar" role="status">
-          <p>{countClaims(chosen.length)} · {countCards(selection.length)}</p>
+          <p><span className="block text-[12px] font-normal text-uns-muted">Tu envío</span>{shipmentText(selection, items)}</p>
           <Button href="/tienda" variant="outline">Sumar productos</Button>
           <Button href="/checkout">Elegir envío</Button>
         </div>

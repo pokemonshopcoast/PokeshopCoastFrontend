@@ -1,23 +1,15 @@
-'use client';
-import { useState } from 'react';
+import Thumb from '@/components/ui/Thumb';
 
-/** La carta como en un binder: la foto manda. Sin foto (o si no carga), el nombre ocupa su lugar. */
-export default function VaultCard({ card }) {
-  const [failed, setFailed] = useState(false);
-  return (
-    <li className="vault-card">
-      <span className="vault-card__art">
-        {card.image_url && !failed
-          // eslint-disable-next-line @next/next/no-img-element
-          ? <img src={card.image_url} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />
-          : <span className="vault-card__blank" aria-hidden="true">{card.name}</span>}
-      </span>
-      <span className="mt-2 block truncate text-[13px] font-bold leading-tight">{card.name}</span>
-      <span className="block truncate text-[12px] text-uns-muted">{card.detail || '\u00a0'}</span>
-    </li>
-  );
-}
-
+/** Las cartas de una claim: miniatura y nombre. Es solo una guía, las fotos buenas están en el grupo. */
 export function CardGrid({ cards }) {
-  return <ul className="vault-grid">{cards.map((card) => <VaultCard key={card.id} card={card} />)}</ul>;
+  return (
+    <ul className="vault-grid">
+      {cards.map((card) => (
+        <li key={card.id} className="flex min-w-0 items-center gap-2.5">
+          <Thumb src={card.image_url} className="h-[42px] w-[30px] shrink-0 rounded-[3px] bg-uns-stage object-contain" />
+          <span className="min-w-0 break-words text-[13px] font-semibold leading-snug">{card.name}</span>
+        </li>
+      ))}
+    </ul>
+  );
 }

@@ -51,11 +51,11 @@ export function ClaimRow({ date, cards, note, status, amount, check, sent = fals
           : <span className="claim-row__check text-coast-mist"><Icon size={18} aria-hidden="true" /></span>}
         <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} className="claim-row">
           <span className="claim-row__photos" aria-hidden="true">
-            {cards.slice(0, 3).map((card) => <Thumb key={card.id} src={card.image_url} className="h-14 w-10 rounded border-2 border-white bg-uns-stage object-contain" />)}
+            {cards.slice(0, 3).map((card) => <Thumb key={card.id} src={card.image_url} className="h-11 w-8 rounded-sm border-2 border-white bg-uns-stage object-contain" />)}
           </span>
           <span className="claim-row__title">
-            <span className="block truncate text-[15px] font-bold">{title}</span>
-            <span className="block text-[13px] leading-snug text-uns-muted sm:truncate">{countCards(cards.length)}{note && ` · ${note}`}</span>
+            <span className="block text-[15px] font-bold">{title}</span>
+            <span className="block text-[13px] leading-snug text-uns-muted">{countCards(cards.length)}{note && ` · ${note}`}</span>
           </span>
           <span className="claim-row__status">{status}</span>
           <span className="claim-row__amount">{amount}</span>

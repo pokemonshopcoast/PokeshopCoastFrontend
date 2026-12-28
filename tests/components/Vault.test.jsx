@@ -2,6 +2,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import VaultSection from '@/components/vault/VaultSection';
 import VaultTeaser from '@/components/vault/VaultTeaser';
+import ShipmentStrip from '@/components/vault/ShipmentStrip';
 import VaultSuggestion from '@/components/vault/VaultSuggestion';
 import CartPageContent from '@/components/cart/CartPageContent';
 import { SessionProvider } from '@/components/auth/SessionProvider';
@@ -74,7 +75,20 @@ describe('<VaultSection />', () => {
     const item = screen.getByText('Mew ex').closest('li');
     fireEvent.error(item.querySelector('img'));
     expect(item.querySelector('img')).toBeNull();
-    expect(within(item).getAllByText('Mew ex')).toHaveLength(2);
+    expect(within(item).getByText('Mew ex')).toBeInTheDocument();
+  });
+
+  it('suma productos al envío sin salir del vault', async () => {
+    render(<VaultSection />);
+    const check = await screen.findByRole('checkbox', { name: 'Seleccionar la claim del 06/12' });
+    expect(screen.queryByText('Sumá productos a este envío')).toBeNull();
+    fireEvent.click(check);
+    const rail = await screen.findByRole('region', { name: 'Sumá productos a este envío' });
+    fireEvent.click(within(rail).getAllByRole('button', { name: /al envío$/ })[0]);
+    expect(screen.getByRole('status')).toHaveTextContent('1 claim · 2 cartas · 1 producto');
+    fireEvent.click(within(rail).getByRole('button', { name: /^Quitar/ }));
+    expect(useCartStore.getState().items).toEqual([]);
+    expect(selection()).toEqual([11, 12]);
   });
 
   it('junta varias claims en un envío', async () => {
@@ -105,12 +119,6 @@ describe('<VaultSection />', () => {
     expect(screen.getByRole('button', { name: 'Seleccioná una claim' })).toBeDisabled();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Seleccionar todas' }));
     expect(screen.getByRole('button', { name: 'Pagar $15.000' })).toBeEnabled();
-  });
-
-  it('dice con qué nombre claimea', async () => {
-    use(createMockVaultRepository({ ...MOCK_VAULT, handles: ['tomi3778', 'tomas3778'] }));
-    render(<VaultSection />);
-    expect(await screen.findByText('tomi3778 y tomas3778')).toBeInTheDocument();
   });
 
   it('lo elegido se pone al día: sale lo que ya va en otro pedido y cada claim queda completa', async () => {
@@ -170,6 +178,15 @@ describe('<VaultSection />', () => {
 });
 
 describe('vault en el resto del sitio', () => {
+  it('la tienda recuerda el envío que está armando, y sin claims no muestra nada', () => {
+    const { container, rerender } = render(<ShipmentStrip />);
+    expect(container).toBeEmptyDOMElement();
+    act(() => useCartStore.getState().setVault([{ id: 11, name: 'Mew', date: '2026-12-06' }]));
+    rerender(<ShipmentStrip />);
+    expect(screen.getByText('1 claim · 1 carta')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Elegir envío' })).toHaveAttribute('href', '/checkout');
+  });
+
   it('el resumen de la cuenta lo muestra solo si hay cartas', async () => {
     const { unmount } = render(<VaultTeaser />);
     expect(await screen.findByText('Tu vault: 5 cartas')).toBeInTheDocument();

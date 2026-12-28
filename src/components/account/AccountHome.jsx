@@ -51,14 +51,14 @@ function CurrentOrder({ code }) {
           Ver detalle <ArrowRight size={14} />
         </Link>
       </div>
-      <div className="grid grid-cols-1 gap-5 p-4 sm:p-6 md:grid-cols-[auto_minmax(0,1fr)] md:items-center md:gap-6">
+      <div className="grid grid-cols-1 gap-5 p-4 sm:p-6 xl:grid-cols-[auto_minmax(0,1fr)] xl:items-center">
         <div className="flex min-w-0 items-center gap-3 md:gap-4">
           <div className="flex shrink-0 -space-x-4">
             {order.items.slice(0, 3).map((item, index) => (
               <Thumb key={index} src={item.image_url} className="h-16 w-[46px] rounded-md border-2 border-white bg-uns-stage object-contain shadow-sm md:h-20 md:w-[58px]" />
             ))}
           </div>
-          <div className="min-w-0 md:max-w-[220px]">
+          <div className="min-w-0 xl:max-w-[220px]">
             <p className="font-heading text-[18px] font-bold leading-tight md:text-[20px]">{order.order_code}</p>
             <p className="mt-1 line-clamp-2 text-[13px] text-uns-muted">
               {first?.product_name}
@@ -139,7 +139,7 @@ export default function AccountHome() {
             {notifications.slice(0, 4).map((n) => (
               <li key={n.id}>
                 <Link href={n.url || '/cuenta/notificaciones'} className="flex gap-3 p-3 transition-colors hover:bg-uns-bg md:p-4">
-                  <NotificationIcon event={n.event} unread={!n.read_at} size={32} />
+                  <NotificationIcon event={n.event} images={n.images} unread={!n.read_at} size={32} />
                   <span className="min-w-0 flex-1">
                     <span className={`block text-[13px] ${n.read_at ? 'font-medium' : 'font-bold'}`}>{n.title}</span>
                     <span className="block truncate text-[12px] text-uns-muted">{n.body}</span>
