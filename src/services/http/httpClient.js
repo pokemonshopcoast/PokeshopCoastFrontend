@@ -59,8 +59,48 @@ export function createHttpClient({ baseUrl, getHeaders = () => ({}) }) {
     }
   }
 
+  /**
+   * POST que responde de a poco (text/event-stream): llama a `onEvent` con cada
+   * evento apenas llega. Va sin los headers de sesión: quien lo usa no los necesita.
+   */
+  async function stream(path, body, { signal, onEvent }) {
+    let res;
+    try {
+      res = await globalThis.fetch(`${baseUrl}${path}`, {
+        method: 'POST',
+        headers: { Accept: 'text/event-stream, application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal,
+      });
+    } catch (error) {
+      if (signal?.aborted) throw signal.reason ?? error;
+      throw new ApiError(NETWORK_MESSAGE, { status: 0 });
+    }
+    if (!res.ok) throw ApiError.fromResponse(res.status, await res.json().catch(() => ({})));
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) return;
+        buffer += decoder.decode(value, { stream: true });
+        const chunks = buffer.split('\n\n');
+        buffer = chunks.pop();
+        for (const chunk of chunks) if (chunk.startsWith('data: ')) onEvent(JSON.parse(chunk.slice(6)));
+      }
+    } catch (error) {
+      if (signal?.aborted) throw signal.reason ?? error;
+      throw new ApiError(NETWORK_MESSAGE, { status: 0 });
+    } finally {
+      reader.cancel().catch(() => {});
+    }
+  }
+
   return {
     request,
+    stream,
     get: (path, init) => request(path, { ...init, method: 'GET' }),
     post: (path, body, init) => request(path, { ...init, method: 'POST', body }),
     patch: (path, body, init) => request(path, { ...init, method: 'PATCH', body }),

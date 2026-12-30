@@ -1,6 +1,7 @@
 import localFont from 'next/font/local';
 import './sprites.css';
 import './globals.css';
+import './assistant.css';
 import { SITE, TOP_BANNER_MESSAGE } from '@/config/site';
 import { GOOGLE_SITE_VERIFICATION, SHARE_IMAGE, openGraph } from '@/config/seo';
 import JsonLd from '@/components/seo/JsonLd';
@@ -10,7 +11,7 @@ import { loadHeaderData } from '@/services/site/headerData';
 import Providers from '@/components/layout/Providers';
 import SiteHeader from '@/components/header/SiteHeader';
 import Footer from '@/components/layout/Footer';
-import BotLauncher from '@/components/layout/BotLauncher';
+import BotLauncher from '@/components/assistant/BotLauncher';
 import FloatingContact from '@/components/layout/FloatingContact';
 import CookieBanner from '@/components/layout/CookieBanner';
 import GoogleTag from '@/components/layout/GoogleTag';

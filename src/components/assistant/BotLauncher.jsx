@@ -1,6 +1,6 @@
 'use client';
 import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Sprite from '@/components/ui/Sprite';
 
 /**
@@ -30,7 +30,13 @@ const SEQUENCE = [
 export default function BotLauncher() {
   const [step, setStep] = useState(0);
   const [open, setOpen] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
+  const [loaded, setLoaded] = useState(false);
+  const buttonRef = useRef(null);
+  const close = useCallback(() => {
+    setOpen(false);
+    // En el celular el botón vuelve a verse recién cuando se va el panel.
+    setTimeout(() => buttonRef.current?.focus({ preventScroll: true }), 200);
+  }, []);
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
@@ -51,17 +57,21 @@ export default function BotLauncher() {
 
   return (
     <>
-      {open && <AssistantChat onClose={close} />}
+      {loaded && <AssistantChat open={open} onClose={close} />}
       <div className={`bot-float${open ? ' is-chat' : ''}`}>
         <span className="bot-float__hola" aria-hidden="true">
           {HINT}
         </span>
         <button
+          ref={buttonRef}
           type="button"
           className="bot-float__btn"
           aria-label={open ? 'Cerrar el asistente' : 'Abrir el asistente de PokeShop'}
           aria-expanded={open}
-          onClick={() => setOpen((v) => !v)}
+          onClick={() => {
+            setLoaded(true);
+            setOpen((v) => !v);
+          }}
         >
           {POSES.map((pose) => (
             <Sprite key={pose} name="bicho" className={`sprite--bicho-${pose} bot-float__pose${pose === current ? ' is-on' : ''}`} />

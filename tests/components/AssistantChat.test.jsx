@@ -1,75 +1,135 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import AssistantChat from '@/components/layout/AssistantChat';
+import AssistantChat from '@/components/assistant/AssistantChat';
 
-const ask = vi.fn();
-vi.mock('@/services/container', () => ({ getServices: () => ({ assistant: { ask } }) }));
+const chat = vi.fn();
+vi.mock('@/services/container', () => ({ getServices: () => ({ assistant: { chat } }) }));
 
 const reply = {
   intent: 'product',
-  text: 'Resultados para “Charizard”:',
-  products: [{ name: 'Charizard 004/102', href: '/tienda/charizard', price: 1201260, image: '', badge: 'NM', discount: 0 }],
+  text: 'Esto tenemos de “Charizard”:',
+  products: [{ name: 'Charizard 004/102 — Base Set', href: '/tienda/charizard', price: 1201260, image: '', badge: 'NM', discount: 0 }],
   related: false,
   actions: [{ label: 'Ver todos', url: '/tienda?search=charizard', kind: 'link' }],
   chips: [],
 };
+const answer = (over = {}, ai = null) => ({ reply: { ...reply, ...over }, ai });
+const field = () => screen.getByLabelText('Escribí tu consulta');
+const log = () => within(screen.getByRole('log'));
+const type = (text) => userEvent.type(field(), `${text}{Enter}`);
+const open = (props) => render(<AssistantChat open onClose={() => {}} {...props} />);
 
 beforeEach(() => {
-  ask.mockReset();
+  chat.mockReset();
   sessionStorage.clear();
-  window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener() {}, removeEventListener() {} });
+  // Menos movimiento: el texto aparece entero, sin esperar la animación.
+  window.matchMedia = vi.fn((query) => ({ matches: query.includes('reduce'), addEventListener() {}, removeEventListener() {} }));
   Element.prototype.scrollTo = vi.fn();
 });
 
-const type = async (text) => {
-  await userEvent.type(screen.getByLabelText('Escribí qué buscás'), `${text}{Enter}`);
-};
-
 describe('chat del asistente', () => {
-  it('pregunta, muestra el producto con su link y limpia el campo', async () => {
-    ask.mockResolvedValue(reply);
-    render(<AssistantChat onClose={() => {}} />);
+  it('muestra "Pensando" al instante, y después el producto con su precio y su link', async () => {
+    chat.mockResolvedValue(answer());
+    open();
     await type('charizard');
-    expect(await screen.findByText(reply.text)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Charizard 004\/102/ })).toHaveAttribute('href', '/tienda/charizard');
+    expect(log().getByText('Pensando')).toBeInTheDocument();
+    expect(field()).toHaveValue('');
+    const card = await screen.findByRole('link', { name: /Charizard 004\/102.*1\.201\.260/ });
+    expect(card).toHaveAttribute('href', '/tienda/charizard');
     expect(screen.getByRole('link', { name: 'Ver todos' })).toHaveAttribute('href', '/tienda?search=charizard');
-    expect(screen.getByLabelText('Escribí qué buscás')).toHaveValue('');
+    expect(log().queryByText('Pensando')).toBeNull();
   });
 
-  it('si el backend falla, avisa y se puede volver a preguntar', async () => {
-    ask.mockRejectedValueOnce(Object.assign(new Error('x'), { status: 500 })).mockResolvedValueOnce(reply);
-    render(<AssistantChat onClose={() => {}} />);
-    await type('charizard');
-    expect(await screen.findByText(/No pudimos procesar tu consulta/)).toBeInTheDocument();
-    await type('charizard');
-    expect(await screen.findByText(reply.text)).toBeInTheDocument();
+  it('va mostrando la respuesta a medida que llega y no la duplica al terminar', async () => {
+    let on;
+    let finish;
+    chat.mockImplementation((_, handlers) => {
+      on = handlers;
+      return new Promise((resolve) => { finish = resolve; });
+    });
+    open();
+    await type('¿cuál me conviene?');
+    act(() => on.onText('El Pikachu. '));
+    expect(await log().findByText('Pikachu.')).toBeInTheDocument();
+    act(() => on.onStatus('searching'));
+    expect(await log().findByText('Buscando en la tienda')).toBeInTheDocument();
+    expect(log().queryByText('Pikachu.')).toBeNull();
+    act(() => on.onText('El Charmander.'));
+    await act(async () => finish(answer({ text: 'El Charmander.', products: [], actions: [] })));
+    await waitFor(() => expect(log().getAllByText('Charmander.')).toHaveLength(1));
   });
 
-  it('límite de consultas (429): lo explica', async () => {
-    ask.mockRejectedValue(Object.assign(new Error('x'), { status: 429 }));
-    render(<AssistantChat onClose={() => {}} />);
+  it('si falla, "Probar de nuevo" no repite el mensaje de la persona', async () => {
+    chat.mockRejectedValueOnce(Object.assign(new Error('x'), { status: 500 })).mockResolvedValueOnce(answer());
+    open();
     await type('charizard');
-    expect(await screen.findByText(/Esperá un minuto/)).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Probar de nuevo' }));
+    await screen.findByRole('link', { name: /Charizard/ });
+    expect(screen.queryByRole('button', { name: 'Probar de nuevo' })).toBeNull();
+    expect(log().getAllByText('charizard')).toHaveLength(1);
+    expect(chat.mock.calls.map(([body]) => [body.message, body.history])).toEqual([['charizard', []], ['charizard', []]]);
   });
 
-  it('no manda mensajes vacíos ni dos a la vez', async () => {
-    ask.mockReturnValue(new Promise(() => {}));
-    render(<AssistantChat onClose={() => {}} />);
+  it('muchos mensajes seguidos (429): lo explica', async () => {
+    chat.mockRejectedValue(Object.assign(new Error('x'), { status: 429 }));
+    open();
+    await type('charizard');
+    expect(await screen.findByText(/Dame un minutito/)).toBeInTheDocument();
+  });
+
+  it('sin cupo de IA dice cuánto falta, ofrece WhatsApp y se puede seguir', async () => {
+    chat.mockResolvedValue(answer({}, { used: false, available: false, remaining: 0, retry_after: 2520, reason: 'visitor' }));
+    open();
+    await type('¿cuál me conviene?');
+    expect(await screen.findByText(/En 42 minutos vuelvo/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Seguir por WhatsApp' })).toHaveAttribute('href', expect.stringContaining('wa.me'));
+    await type('pikachu');
+    expect(chat).toHaveBeenCalledTimes(2);
+  });
+
+  it('no manda mensajes vacíos ni dos a la vez, y se puede detener', async () => {
+    chat.mockImplementation((_, { signal }) => new Promise((_resolve, reject) => { signal.addEventListener('abort', () => reject(signal.reason)); }));
+    open();
     await type('   ');
-    expect(ask).not.toHaveBeenCalled();
+    expect(chat).not.toHaveBeenCalled();
     await type('charizard');
     await type('pikachu');
-    expect(ask).toHaveBeenCalledTimes(1);
+    expect(chat).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Detener la respuesta' }));
+    expect(await screen.findByText(/la dejamos ahí/)).toBeInTheDocument();
   });
 
-  it('los atajos preguntan y Escape cierra', async () => {
-    ask.mockResolvedValue(reply);
+  it('lo que escribe la IA no se interpreta como HTML ni como link', async () => {
+    chat.mockResolvedValue(answer({ text: '<img src=x onerror=alert(1)> https://malo.com', products: [], actions: [{ label: 'x', url: 'https://malo.com' }] }));
+    const { container } = open();
+    await type('hola');
+    expect(await log().findByText('https://malo.com')).toBeInTheDocument();
+    expect(container.querySelector('.assistant__log img, .assistant__log a')).toBeNull();
+  });
+
+  it('las opciones del saludo arrancan la charla; Escape cierra', async () => {
+    chat.mockResolvedValue(answer());
     const onClose = vi.fn();
-    render(<AssistantChat onClose={onClose} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Envíos' }));
-    await waitFor(() => expect(ask).toHaveBeenCalledWith('Envíos', expect.anything()));
+    open({ onClose });
+    await userEvent.click(screen.getByRole('button', { name: 'Ayudame a elegir un regalo' }));
+    expect(log().getByText('gastar?')).toBeInTheDocument();
+    expect(chat).not.toHaveBeenCalled();
+    await type('60 lucas');
+    expect(chat.mock.calls[0][0].history).toHaveLength(2);
     await userEvent.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('cerrar a mitad de camino no pierde la respuesta', async () => {
+    let finish;
+    chat.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    const { rerender } = open();
+    await type('charizard');
+    rerender(<AssistantChat open={false} onClose={() => {}} />);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await act(async () => finish(answer()));
+    rerender(<AssistantChat open onClose={() => {}} />);
+    expect(await screen.findByRole('link', { name: /Charizard/ })).toBeInTheDocument();
   });
 });
