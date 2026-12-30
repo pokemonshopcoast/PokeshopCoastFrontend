@@ -5,6 +5,7 @@ import { getServices } from '@/services/container';
 import { listProductSlugs } from '@/seo/productSlugs';
 import { FAILED, loadForPage, shortenPageLife } from '@/services/cache/pageLife';
 import KeepLoading from '@/components/ui/KeepLoading';
+import Link from '@/components/ui/Link';
 import Sprite from '@/components/ui/Sprite';
 import { ProductDetailSkeleton } from '@/components/product/ProductSkeletons';
 import { defaultDescription, productView } from '@/domain/product';
@@ -85,10 +86,16 @@ export default async function ProductPage({ params }) {
   const isCard = view.kind === 'single' || view.kind === 'slab';
   // Solo lo necesario: lo que se le pasa a un componente del navegador viaja en el HTML.
   const suggestionsFor = { id: product.id, slug: product.slug, category: view.categorySlug };
+  const artist = view.catalog?.artist;
   const details = [
     ['Set', view.catalog?.set_name],
     ['Número', view.catalog?.number],
     ['Rareza', view.catalog?.rarity],
+    ['Artista', artist && (
+      <Link key="artista" href={`/tienda?artist=${encodeURIComponent(artist.slug)}`} className="underline underline-offset-4 transition-colors hover:text-coast-red-dark">
+        {artist.name}
+      </Link>
+    )],
     ['Acabado', view.finish],
     ['Idioma', view.language?.label],
     ['Certificación', view.certLabel],

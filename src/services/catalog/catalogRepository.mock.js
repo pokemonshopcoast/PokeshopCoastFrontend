@@ -23,6 +23,10 @@ export function filterProducts(products, filters = {}) {
     list = list.filter((p) => lower(p.certification_entity) === lower(filters.certification_entity));
   }
   if (filters.language) list = list.filter((p) => p.language === filters.language);
+  if (filters.artist) {
+    const artists = String(filters.artist).split(',');
+    list = list.filter((p) => artists.includes(p.catalog?.artist?.slug));
+  }
   if (filters.sealed_type) {
     const types = String(filters.sealed_type).split(',');
     list = list.filter((p) => types.includes(p.sealed_type));
@@ -83,6 +87,7 @@ export function createMockCatalogRepository({ products = MOCK_PRODUCTS, pageSize
     getFacets: async () => ({
       sets: [{ slug: 'scarlet-violet-151', name: 'Scarlet & Violet 151', abbreviation: 'MEW', count: 3 }],
       rarities: [{ value: 'Rare', count: 2 }],
+      artists: [{ slug: 'mitsuhiro-arita', name: 'Mitsuhiro Arita', count: 2 }],
       conditions: [{ value: 'NM', name: 'Near Mint', count: 3 }],
       languages: [{ value: 'en', count: 3 }],
       sealed_types: [{ value: 'etb', name: 'Elite trainer box', count: 1 }],

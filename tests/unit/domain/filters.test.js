@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeFilters, splitValues, toggleValue } from '@/domain/catalog';
+import { categoryChangeParams, normalizeFilters, splitValues, toggleValue } from '@/domain/catalog';
 
 describe('filtros de selección múltiple', () => {
   it('agrega y saca valores sin repetir', () => {
@@ -16,5 +16,10 @@ describe('filtros de selección múltiple', () => {
 
   it('la expansión y la rareza viajan a la API', () => {
     expect(normalizeFilters({ set: 'base-set', rarity: 'Holo Rare', page: '2' })).toEqual({ set: 'base-set', rarity: 'Holo Rare', page: 2 });
+  });
+
+  it('el artista viaja a la API, admite varios y se limpia al cambiar de categoría', () => {
+    expect(normalizeFilters({ artist: 'ken-sugimori,mitsuhiro-arita' })).toEqual({ artist: 'ken-sugimori,mitsuhiro-arita', page: 1 });
+    expect(categoryChangeParams(new URLSearchParams('category=singles&artist=ken-sugimori'), 'sellados').toString()).toBe('category=sellados');
   });
 });
