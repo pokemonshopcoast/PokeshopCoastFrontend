@@ -101,7 +101,7 @@ export function useAssistant() {
       if (ai) setPause(ai.used ? null : pauseFrom(ai));
     } catch (error) {
       if (current.current !== controller) return;
-      if (controller.signal.reason === STOPPED) finish(written.trim() ? botMessage(written) : { ...botMessage('Listo, la dejamos ahí.'), retry: question });
+      if (controller.signal.reason === STOPPED) finish(written.trim() ? botMessage(written) : { ...botMessage('Detuviste la respuesta.'), retry: question });
       else finish(errorMessage(error, question));
     } finally {
       clearTimeout(idle);

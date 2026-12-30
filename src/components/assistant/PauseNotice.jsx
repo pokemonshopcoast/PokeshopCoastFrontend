@@ -17,11 +17,11 @@ export default function PauseNotice({ pause }) {
     <div className="assistant__pause">
       <p>
         {pause.reason === 'day' ? (
-          <><strong>Hoy ya charlé un montón.</strong> Mañana vuelvo con las respuestas largas.</>
+          <><strong>Por hoy no quedan respuestas con IA.</strong> Vuelven mañana.</>
         ) : (
-          <><strong>¡Cuánto charlamos!</strong> En {waitText(pause.until, now)} vuelvo con las respuestas largas.</>
+          <><strong>Usaste tus respuestas con IA por ahora.</strong> Vuelven en {waitText(pause.until, now)}.</>
         )}{' '}
-        Mientras, te sigo buscando productos y contando de envíos y pagos.
+        Mientras, podés seguir buscando productos y consultando envíos y pagos.
       </p>
       <a href={whatsappUrl('¡Hola! Tengo una consulta.')} target="_blank" rel="noopener noreferrer" aria-label="Seguir por WhatsApp">
         <WhatsappIcon size={18} />

@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { ArrowDown, ArrowUp, Gift, MessageSquarePlus, Search, Square, Truck, WalletCards, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Gift, Layers, MessageSquarePlus, Search, Square, Truck, WalletCards, X } from 'lucide-react';
 import Sprite from '@/components/ui/Sprite';
 import { ASSISTANT_MAX_LENGTH, STARTERS } from '@/domain/assistant';
 import AssistantMessage from './AssistantMessage';
@@ -10,7 +10,7 @@ import { useAssistant } from './useAssistant';
 import { useChatScroll } from './useChatScroll';
 
 const CLOSE_MS = 170;
-const ICONS = { search: Search, gift: Gift, truck: Truck, vault: WalletCards };
+const ICONS = { search: Search, layers: Layers, gift: Gift, truck: Truck, vault: WalletCards };
 const FULL_SCREEN = '(max-width: 749px), (max-height: 440px)'; // mismo corte que assistant.css
 const THINKING = { thinking: 'Pensando', searching: 'Buscando en la tienda' };
 const matches = (query) => window.matchMedia(query).matches;
@@ -21,8 +21,8 @@ function Thinking({ state }) {
   useEffect(() => {
     setLate('');
     const timers = [
-      setTimeout(() => setLate('Dame un segundito más'), 5000),
-      setTimeout(() => setLate('Está tardando, pero sigo en eso'), 12000),
+      setTimeout(() => setLate('Un momento más'), 5000),
+      setTimeout(() => setLate('Está tardando más de lo normal'), 12000),
     ];
     return () => timers.forEach(clearTimeout);
   }, [state]);
@@ -157,7 +157,7 @@ export default function AssistantChat({ open, onClose }) {
         <Sprite name="bicho" className={`${pose} assistant__avatar`} />
         <div className="assistant__title">
           <strong>Asistente PokeShop</strong>
-          <span>Cartas, envíos y todo lo de la tienda</span>
+          <span>Cartas, envíos, pagos y más</span>
         </div>
         {started && (
           <button type="button" className="assistant__icon" onClick={() => { restart(); keepFocus(); }} aria-label="Empezar una charla nueva" title="Charla nueva">

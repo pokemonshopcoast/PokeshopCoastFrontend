@@ -20,7 +20,7 @@ const SEEN_PRODUCTS = 4;
 export const GREETING = Object.freeze({
   id: 'hola',
   role: 'bot',
-  text: '¡Hola! Soy el bicho de PokeShop. Buscá una carta, pedime una recomendación o preguntame lo que quieras de la tienda.',
+  text: '¡Hola! Te ayudo a buscar productos por nombre, set, idioma, estado o precio, y con tus dudas de envíos, pagos y devoluciones.',
   products: [],
   related: false,
   actions: [],
@@ -29,8 +29,9 @@ export const GREETING = Object.freeze({
 
 /** Por dónde arrancar. Van con el saludo y desaparecen cuando empieza la charla. */
 export const STARTERS = Object.freeze([
-  { icon: 'search', label: 'Buscar una carta', reply: 'Dale, ¿cuál buscás? Decime el nombre, el set o cuánto querés gastar.' },
-  { icon: 'gift', label: 'Ayudame a elegir un regalo', reply: '¡Me encanta! ¿Para quién es, qué le gusta y cuánto querés gastar?' },
+  { icon: 'search', label: 'Buscar una carta', reply: '¿Qué carta buscás? Escribí el nombre y, si querés, el set, el idioma, el estado o un precio máximo.' },
+  { icon: 'layers', label: 'Buscar por set', ask: '¿Qué sets tienen?' },
+  { icon: 'gift', label: 'Ver opciones para regalar', reply: '¿Cuánto querés gastar? ¿Preferís un sellado para abrir, una carta suelta o una certificada?' },
   { icon: 'truck', label: 'Envíos y pagos', ask: '¿Cómo son los envíos y los pagos?' },
   { icon: 'vault', label: '¿Qué son los claims y el Vault?', ask: '¿Qué es el Vault?' },
 ]);
@@ -77,24 +78,24 @@ export function toBotMessage(reply = {}) {
   const actions = (Array.isArray(reply.actions) ? reply.actions : [])
     .map((a) => ({ label: text(a?.label, 40), url: safeHref(a?.url), kind: a?.kind === 'whatsapp' ? 'whatsapp' : 'link' }))
     .filter((a) => a.label && a.url)
-    .slice(0, 2);
+    .slice(0, 3);
   const chips = (Array.isArray(reply.chips) ? reply.chips : []).map((c) => text(c, 30)).filter(Boolean).slice(0, 6);
-  return { id: nextId(), role: 'bot', text: text(reply.text, MAX_ANSWER) || 'Uy, me quedé sin palabras. ¿Me lo preguntás de otra forma?', products, related: Boolean(reply.related), actions, chips };
+  return { id: nextId(), role: 'bot', text: text(reply.text, MAX_ANSWER) || 'No pudimos responder eso. Probá escribirlo de otra forma.', products, related: Boolean(reply.related), actions, chips };
 }
 
 export function userMessage(value) {
   return { id: nextId(), role: 'user', text: text(String(value ?? '').trim(), ASSISTANT_MAX_LENGTH) };
 }
 
-/** Mensaje del bicho escrito acá, sin pasar por el servidor. */
+/** Mensaje del asistente escrito acá, sin pasar por el servidor. */
 export const botMessage = (value) => toBotMessage({ text: value });
 
 const ERRORS = {
-  busy: 'Uy, me escribiste muy rápido. Dame un minutito y seguimos.',
-  offline: 'Parece que se cortó la conexión. Fijate si tenés internet y probamos de nuevo.',
-  slow: 'Perdón, me colgué pensando y no llegué a contestarte. ¿Probamos de nuevo?',
-  unanswered: 'Esta me quedó sin contestar. ¿Probamos de nuevo?',
-  other: 'Uy, algo falló de mi lado. ¿Probamos de nuevo?',
+  busy: 'Recibimos muchos mensajes seguidos. Esperá un minuto y volvé a escribir.',
+  offline: 'Se cortó la conexión. Revisá tu internet y probá de nuevo.',
+  slow: 'La respuesta tardó demasiado. Probá de nuevo.',
+  unanswered: 'Esta consulta quedó sin responder. Probá de nuevo.',
+  other: 'No pudimos responder tu consulta. Probá de nuevo.',
 };
 
 function errorKind(error) {

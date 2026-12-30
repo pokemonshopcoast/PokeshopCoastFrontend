@@ -75,14 +75,14 @@ describe('chat del asistente', () => {
     chat.mockRejectedValue(Object.assign(new Error('x'), { status: 429 }));
     open();
     await type('charizard');
-    expect(await screen.findByText(/Dame un minutito/)).toBeInTheDocument();
+    expect(await screen.findByText(/Esperá un minuto/)).toBeInTheDocument();
   });
 
   it('sin cupo de IA dice cuánto falta, ofrece WhatsApp y se puede seguir', async () => {
     chat.mockResolvedValue(answer({}, { used: false, available: false, remaining: 0, retry_after: 2520, reason: 'visitor' }));
     open();
     await type('¿cuál me conviene?');
-    expect(await screen.findByText(/En 42 minutos vuelvo/)).toBeInTheDocument();
+    expect(await screen.findByText(/Vuelven en 42 minutos/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Seguir por WhatsApp' })).toHaveAttribute('href', expect.stringContaining('wa.me'));
     await type('pikachu');
     expect(chat).toHaveBeenCalledTimes(2);
@@ -97,7 +97,7 @@ describe('chat del asistente', () => {
     await type('pikachu');
     expect(chat).toHaveBeenCalledTimes(1);
     await userEvent.click(screen.getByRole('button', { name: 'Detener la respuesta' }));
-    expect(await screen.findByText(/la dejamos ahí/)).toBeInTheDocument();
+    expect(await screen.findByText(/Detuviste la respuesta/)).toBeInTheDocument();
   });
 
   it('lo que escribe la IA no se interpreta como HTML ni como link', async () => {
@@ -112,8 +112,8 @@ describe('chat del asistente', () => {
     chat.mockResolvedValue(answer());
     const onClose = vi.fn();
     open({ onClose });
-    await userEvent.click(screen.getByRole('button', { name: 'Ayudame a elegir un regalo' }));
-    expect(log().getByText('gastar?')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Ver opciones para regalar' }));
+    expect(log().getByText('certificada?')).toBeInTheDocument();
     expect(chat).not.toHaveBeenCalled();
     await type('60 lucas');
     expect(chat.mock.calls[0][0].history).toHaveLength(2);
