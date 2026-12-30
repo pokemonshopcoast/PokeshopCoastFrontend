@@ -105,8 +105,11 @@ export const handlers = [
   http.post(`${API}/vault/receipt/`, async ({ request }) => {
     const body = await request.json();
     received.vaultReceipts.push(body);
-    return HttpResponse.json(await createMockVaultRepository().sendReceipt(body.lot_ids));
+    return HttpResponse.json(await createMockVaultRepository().sendReceipt(body.lot_ids, body.receipt_token, body.pay_to));
   }),
+  http.get(`${API}/vault/receipts/:id/`, ({ request }) =>
+    request.headers.get('X-Customer-Token') ? new HttpResponse('%PDF-1.4', { headers: { 'Content-Type': 'application/pdf' } }) : HttpResponse.json({ detail: 'Credenciales no provistas.' }, { status: 401 })
+  ),
 
   http.post(`${API}/contact/`, async ({ request }) => {
     received.contacts.push(await request.json());

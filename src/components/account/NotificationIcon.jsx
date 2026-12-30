@@ -14,6 +14,7 @@ const ICONS = {
   claim_ready: { Icon: Archive, tone: 'bg-coast-cream text-coast-ink' },
   claim_due: { Icon: Clock, tone: 'bg-amber-50 text-amber-800' },
   claim_paid: { Icon: CheckCircle2, tone: 'bg-emerald-50 text-emerald-700' },
+  claim_receipt_rejected: { Icon: AlertCircle, tone: 'bg-coast-red-soft text-coast-red-dark' },
   order_refunded: { Icon: Undo2, tone: 'bg-uns-stage text-coast-ink' },
 };
 

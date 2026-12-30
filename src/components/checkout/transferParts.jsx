@@ -22,7 +22,7 @@ function CopyRow({ label, value, strong = false }) {
     <div className="flex items-center justify-between gap-3 border-b border-coast-line py-3 last:border-0">
       <div className="min-w-0">
         <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-uns-muted">{label}</p>
-        <p className={`break-all ${strong ? 'text-[17px] font-bold tracking-wide' : 'text-[14px] font-semibold'}`}>{value}</p>
+        <p className={`break-all ${strong ? `font-bold ${value.length > 20 ? 'text-[15px] tabular-nums' : 'text-[17px] tracking-wide'}` : 'text-[14px] font-semibold'}`}>{value}</p>
       </div>
       <button
         type="button"
@@ -38,10 +38,12 @@ function CopyRow({ label, value, strong = false }) {
   );
 }
 
-export function TransferData({ transfer }) {
+/** `amount`: el monto escrito, si no se ve en otro lado. */
+export function TransferData({ transfer, amount }) {
   return (
-    <section className="mt-5 border border-coast-line px-4 sm:px-5" aria-label="Datos para transferir">
+    <section className="mt-5 border border-coast-line bg-white px-4 sm:px-5" aria-label="Datos para transferir">
       <p className="flex items-center gap-2 pt-4 text-[12px] font-bold uppercase tracking-[0.08em]"><Landmark size={15} /> Datos para transferir</p>
+      {amount && <p className="flex items-baseline justify-between gap-3 border-b border-coast-line py-3 text-[14px]">Monto exacto <b className="font-heading text-[20px] tabular-nums">{amount}</b></p>}
       <CopyRow label="Alias" value={transfer?.alias} strong />
       <CopyRow label="CBU / CVU" value={transfer?.cbu} strong />
       <CopyRow label="Titular" value={transfer?.holder} />

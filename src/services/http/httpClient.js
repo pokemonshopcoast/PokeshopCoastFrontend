@@ -13,7 +13,7 @@ const RETRY_MS = 400;
  * @param {() => Promise<Record<string,string>>|Record<string,string>} [options.getHeaders] headers dinámicos (token)
  */
 export function createHttpClient({ baseUrl, getHeaders = () => ({}) }) {
-  async function send(path, { method = 'GET', body, headers = {}, ...init } = {}) {
+  async function send(path, { method = 'GET', body, headers = {}, as = 'json', ...init } = {}) {
     const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
     const dynamicHeaders = (await getHeaders()) || {};
 
@@ -38,6 +38,7 @@ export function createHttpClient({ baseUrl, getHeaders = () => ({}) }) {
     }
 
     if (res.status === 204) return null;
+    if (as === 'blob' && res.ok) return res.blob();
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw ApiError.fromResponse(res.status, data);
     return data;

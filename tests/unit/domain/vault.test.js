@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { claimsSent, claimsToShip, countCards, dueText, shortDate, summarizeVault } from '@/domain/vault';
+import { claimsSent, claimsToShip, countCards, dueText, groupByAccount, shortDate, summarizeVault, withFreshLots } from '@/domain/vault';
 import { MOCK_VAULT } from '@/services/vault/vaultRepository.mock';
 import { selectCount, selectSubtotal, useCartStore } from '@/store/cartStore';
 
@@ -20,6 +20,20 @@ describe('summarizeVault', () => {
 
   it('sin datos no rompe', () => {
     expect(summarizeVault(undefined)).toEqual({ total: 0, unpaid: [], owed: 0, available: [], sent: [] });
+  });
+});
+
+describe('una transferencia por cuenta', () => {
+  const lot = (id, key, extra) => ({ id, status: 'pending', pay_to: key && { key, alias: key }, ...extra });
+
+  it('las de la misma cuenta van juntas y las que no tienen datos, aparte', () => {
+    const groups = groupByAccount([lot(1, 'A'), lot(2, 'B'), lot(3, 'A'), lot(4, null)]);
+    expect(groups.map(({ key, account, lots }) => [key, account?.alias, lots.map(({ id }) => id)])).toEqual([['A', 'A', [1, 3]], ['B', 'B', [2]], ['', undefined, [4]]]);
+  });
+
+  it('al actualizar salen las que ya no se deben, cambia la cuenta y queda lo que mandó recién', () => {
+    const fresh = [lot(1, null, { status: 'review' }), lot(2, 'C'), lot(3, null, { status: 'paid' })];
+    expect(withFreshLots([lot(1, 'A'), lot(2, 'B'), lot(3, 'B'), lot(4, 'B')], fresh, [1]).map(({ id, pay_to: to }) => [id, to?.key])).toEqual([[1, 'A'], [2, 'C']]);
   });
 });
 

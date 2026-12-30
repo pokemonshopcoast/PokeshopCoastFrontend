@@ -11,6 +11,7 @@ import Link from '@/components/ui/Link';
 import { EmptyState, SkeletonRows } from '@/components/account/ui';
 import SentClaims from './SentClaims';
 import UnpaidClaims from './UnpaidClaims';
+import SentReceipts from './SentReceipts';
 import ReadyClaims from './ReadyClaims';
 import VaultHero from './VaultHero';
 import PayClaims from './PayClaims';
@@ -34,6 +35,7 @@ export default function VaultSection() {
   }
 
   const { total, unpaid, available, sent } = summarizeVault(vault.lots);
+  const { payments = [] } = vault;
 
   return (
     <div className="vault-page space-y-8 md:space-y-10">
@@ -58,6 +60,7 @@ export default function VaultSection() {
 
       {unpaid.length > 0 && <UnpaidClaims lots={unpaid} onPay={setPaying} />}
       {available.length > 0 && <ReadyClaims lots={vault.lots} />}
+      {payments.length > 0 && <SentReceipts payments={payments} />}
       {sent.length > 0 && <SentClaims lots={vault.lots} defaultOpen={available.length === 0} />}
       {total > 0 && (
         <p className="text-[13px] text-uns-muted">¿Falta alguna carta? <Link href={help} target="_blank" rel="noopener noreferrer" className="font-semibold text-coast-ink underline underline-offset-4">Escribinos por WhatsApp</Link></p>

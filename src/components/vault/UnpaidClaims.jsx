@@ -5,6 +5,7 @@ import { dueText, LOT_STATUS } from '@/domain/vault';
 import { Pill } from '@/components/account/ui';
 import Button from '@/components/ui/Button';
 import Thumb from '@/components/ui/Thumb';
+import { TransferData } from '@/components/checkout/transferParts';
 import { ClaimList, ClaimRow } from './ClaimList';
 
 function UnpaidCards({ cards }) {
@@ -52,10 +53,12 @@ export default function UnpaidClaims({ lots, onPay }) {
           const review = lot.status === 'review';
           return (
             <ClaimRow
-              key={lot.id} date={lot.date} cards={lot.cards} note={review ? '' : dueText(lot)} status={<Pill tone={tone}>{label}</Pill>} amount={formatPrice(lot.total)}
+              key={lot.id} date={lot.date} cards={lot.cards} note={review ? '' : dueText(lot)} payTo={lot.pay_to?.alias || lot.pay_to?.cbu}
+              alert={lot.rejection && <><b>Rechazamos tu comprobante:</b> {lot.rejection.replace(/\.$/, '')}. Podés mandar otro.</>} status={<Pill tone={tone}>{label}</Pill>} amount={formatPrice(lot.total)}
               check={!review && { checked: chosen.includes(lot), onChange: () => toggle(lot.id) }}
             >
               <UnpaidCards cards={lot.cards} />
+              {lot.pay_to && <TransferData transfer={lot.pay_to} amount={formatPrice(lot.total)} />}
             </ClaimRow>
           );
         })}

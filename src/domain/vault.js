@@ -15,6 +15,13 @@ export const LOT_STATUS = Object.freeze({
   paid: { label: 'Abonada', tone: 'green' },
 });
 
+/** Cada comprobante que mandó: uno por transferencia. */
+export const PAYMENT_STATUS = Object.freeze({
+  sent: { label: 'En revisión', tone: 'blue' },
+  approved: { label: 'Aprobado', tone: 'green' },
+  rejected: { label: 'Rechazado', tone: 'red' },
+});
+
 export const CARD_STATUS = Object.freeze({
   in_order: 'En preparación',
   shipped: 'Enviada',
@@ -65,6 +72,30 @@ export function summarizeVault(lots = []) {
     available: availableCards(lots),
     sent: cards.filter((card) => card.status in CARD_STATUS),
   };
+}
+
+/**
+ * Lo que falta pagar → una transferencia por cuenta: [{ key, account, lots }]. Las de la misma
+ * cuenta se suman en una. `account` null: la tienda todavía no cargó datos y se piden por WhatsApp.
+ */
+export function groupByAccount(lots) {
+  const byKey = new Map();
+  lots.forEach((lot) => {
+    const key = lot.pay_to?.key ?? '';
+    if (!byKey.has(key)) byKey.set(key, { key, account: lot.pay_to || null, lots: [] });
+    byKey.get(key).lots.push(lot);
+  });
+  return [...byKey.values()];
+}
+
+/** Las claims que está pagando, como están ahora: salen las que ya no se deben, salvo las que mandó recién. */
+export function withFreshLots(lots, fresh, sentIds) {
+  const now = new Map(fresh.map((lot) => [lot.id, lot]));
+  return lots.flatMap((lot) => {
+    if (sentIds.includes(lot.id)) return [lot];
+    const current = now.get(lot.id);
+    return current && !['paid', 'review'].includes(current.status) ? [current] : [];
+  });
 }
 
 /** '2026-12-20' → '20/12', sin pasar por la zona horaria. */
