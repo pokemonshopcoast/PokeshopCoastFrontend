@@ -20,9 +20,20 @@ export const FAILED = Symbol('failed');
 
 /** En el build no espera nadie y el backend recibe miles de pedidos: un 5xx pasajero se vuelve a pedir. */
 const BUILD_RETRIES_MS = [2000, 5000, 10000];
+// Los del layout se piden antes que el producto: con menos espera, las dos juntas no se
+// acercan a los 60 s que Next le da a cada página del build.
+const SHARED_RETRIES_MS = [2000, 5000];
 
-async function withBuildRetries(load) {
-  const waits = process.env.NEXT_PHASE === 'phase-production-build' ? BUILD_RETRIES_MS : [];
+/**
+ * Datos `shared` (los mismos en todas las páginas) que ya agotaron los reintentos en este
+ * proceso: las páginas siguientes prueban una sola vez hasta que uno responda. Con el backend
+ * caído, esperar en cada una de las 5.000 no dejaría terminar el build.
+ */
+const exhausted = new Set();
+
+async function withBuildRetries(name, load, shared) {
+  const building = process.env.NEXT_PHASE === 'phase-production-build';
+  const waits = building && !exhausted.has(name) ? (shared ? SHARED_RETRIES_MS : BUILD_RETRIES_MS) : [];
   for (const wait of waits) {
     try {
       return await load();
@@ -30,7 +41,14 @@ async function withBuildRetries(load) {
       await new Promise((resolve) => setTimeout(resolve, wait));
     }
   }
-  return load();
+  try {
+    const data = await load();
+    exhausted.delete(name);
+    return data;
+  } catch (error) {
+    if (building && shared) exhausted.add(name);
+    throw error;
+  }
 }
 
 /**
@@ -38,11 +56,11 @@ async function withBuildRetries(load) {
  * muestra su esqueleto (KeepLoading reintenta) y dura un minuto. No se propaga el error
  * porque una página guardada que falla es un 500 pelado, y en el build corta el deploy.
  */
-export async function loadForPage(name, load) {
+export async function loadForPage(name, load, { shared = false } = {}) {
   try {
-    return await withBuildRetries(load);
+    return await withBuildRetries(name, load, shared);
   } catch (error) {
-    console.error(`[página] no se pudo cargar "${name}":`, error?.message || error);
+    console.error(`[página] no se pudo cargar "${name}", la página queda guardada 1 minuto:`, error?.message || error);
     await shortenPageLife();
     return FAILED;
   }

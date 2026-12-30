@@ -1,7 +1,7 @@
 import { cache } from 'react';
 import { draftMode } from 'next/headers';
 import { LIFE, TAG_ALL } from '@/config/cacheTags';
-import { shortenPageLife } from '@/services/cache/pageLife';
+import { FAILED, loadForPage } from '@/services/cache/pageLife';
 import { pageData } from '@/services/http/pageData';
 import { env } from '@/config/env';
 import { isBeforeLaunch } from '@/config/launch';
@@ -29,6 +29,12 @@ const TIMEOUT_MS = 3000;
 const OPEN = Object.freeze({ isActive: true, launchOpen: false, maintenanceTitle: '', maintenanceMessage: '', showTopBanner: true, topBannerMessage: '', promoBanner: null, homeHero: null });
 
 export const getSiteStatus = cache(async () => {
+  // Si no responde, la página sale sin banner ni foto del admin y dura un minuto, no un mes.
+  const status = await loadForPage('configuración del sitio', fetchSiteStatus, { shared: true });
+  return status === FAILED ? OPEN : status;
+});
+
+async function fetchSiteStatus() {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   const { headers, ...options } = pageData(LIFE.product, TAG_ALL);
@@ -49,13 +55,10 @@ export const getSiteStatus = cache(async () => {
       // Foto del banner principal (admin → Configuración → Imágenes); null = la de config/home.js.
       homeHero: data.home_hero?.image ? data.home_hero : null,
     };
-  } catch {
-    await shortenPageLife(); // sin banner ni foto del admin: que no quede guardada un mes
-    return OPEN;
   } finally {
     clearTimeout(timer);
   }
-});
+}
 
 /**
  * Acceso de desarrollo desde la página de mantenimiento ("Acceso desarrollo").
