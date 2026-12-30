@@ -1,7 +1,6 @@
 import { toQuery } from '../http/httpClient';
 import { pageData } from '../http/pageData';
 import { LIFE, productTag } from '@/config/cacheTags';
-import { shortenPageLife } from '@/services/cache/pageLife';
 
 /**
  * SEO contra Django (apps/seo):
@@ -28,7 +27,8 @@ export function createHttpSeoRepository(http) {
         return typeof data?.to === 'string' && data.to.startsWith('/') ? data.to : null;
       } catch (error) {
         // Se cayó el backend: que el 404 no quede guardado un mes.
-        if (error?.status !== 404) await shortenPageLife();
+        // Se importa recién acá: es código de servidor y este archivo también va al navegador.
+        if (error?.status !== 404) await (await import('@/services/cache/pageLife')).shortenPageLife();
         return null;
       }
     },

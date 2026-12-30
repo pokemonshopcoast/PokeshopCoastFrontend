@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { SHOP_REWRITES } from './src/config/shopRoutes.js';
 
 /**
@@ -31,6 +32,9 @@ function joinFiles(cacheGroups) {
   cacheGroups.styles = { name: 'estilos', type: 'css/mini-extract', chunks: 'all', priority: 50, enforce: true };
 }
 
+/** Datos de prueba: la tienda publicada no los usa, así que no van en su código. */
+const MOCKS = 'src/services/mockRepositories.js';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   env: { DATA_VERSION: process.env.DATA_VERSION },
@@ -43,8 +47,9 @@ const nextConfig = {
   // Las fotos de producto salen del bucket, que ya las guarda en tres tamaños (domain/images.js).
   images: { unoptimized: true },
 
-  webpack: (config, { dev, isServer }) => {
+  webpack: (config, { dev, isServer, dir }) => {
     if (!dev && !isServer) joinFiles(config.optimization.splitChunks.cacheGroups);
+    if (!dev && process.env.NEXT_PUBLIC_TMP_MOCKS !== '1') config.resolve.alias[join(dir, MOCKS)] = false;
     return config;
   },
 

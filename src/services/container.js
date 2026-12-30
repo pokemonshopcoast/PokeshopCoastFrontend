@@ -13,27 +13,22 @@
 import { env, isSupabaseConfigured } from '@/config/env';
 import { createHttpClient } from './http/httpClient';
 import { createHttpCatalogRepository } from './catalog/catalogRepository.http';
-import { createMockCatalogRepository } from './catalog/catalogRepository.mock';
 import { createCatalogService } from './catalog/catalogService';
 import { createHttpOrderRepository } from './orders/orderRepository.http';
-import { createMockOrderRepository } from './orders/orderRepository.mock';
 import { createOrderService } from './orders/orderService';
 import { createHttpCustomerRepository } from './customer/customerRepository.http';
-import { createMockCustomerRepository } from './customer/customerRepository.mock';
-import { createHttpEngagementRepository, createMockEngagementRepository } from './engagement/engagementRepository.http';
+import { createHttpEngagementRepository } from './engagement/engagementRepository.http';
 import { createEngagementService } from './engagement/engagementService';
 import { createSupabaseAuthProvider } from './auth/providers/supabaseAuthProvider';
-import { createMockAuthProvider } from './auth/providers/mockAuthProvider';
+import { createMockAuthProvider, createMockRepositories } from './mockRepositories';
 import { createDisabledAuthProvider } from './auth/providers/disabledAuthProvider';
 import { createDevApiAuthProvider } from './auth/providers/devApiAuthProvider';
 import { createAuthService } from './auth/authService';
 import { createHttpShippingRepository } from './shipping/shippingRepository.http';
-import { createMockShippingRepository } from './shipping/shippingRepository.mock';
 import { createHttpVaultRepository } from './vault/vaultRepository.http';
-import { createMockVaultRepository } from './vault/vaultRepository.mock';
 import { createPasswordRecoveryService } from './auth/passwordRecoveryService';
-import { createHttpSeoRepository, createMockSeoRepository } from './seo/seoRepository.http';
-import { createHttpAssistantRepository, createMockAssistantRepository } from './assistant/assistantRepository.http';
+import { createHttpSeoRepository } from './seo/seoRepository.http';
+import { createHttpAssistantRepository } from './assistant/assistantRepository.http';
 
 function pickAuthProvider({ useMocks, supabase, devLogin, apiUrl }) {
   if (supabase) return createSupabaseAuthProvider(supabase);
@@ -58,16 +53,7 @@ export function createServices({
 
   const http = createHttpClient({ baseUrl: apiUrl });
   const repos = useMocks
-    ? {
-        catalog: createMockCatalogRepository(),
-        orders: createMockOrderRepository(),
-        customer: createMockCustomerRepository(),
-        engagement: createMockEngagementRepository(),
-        shipping: createMockShippingRepository(),
-        vault: createMockVaultRepository(),
-        seo: createMockSeoRepository(),
-        assistant: createMockAssistantRepository(),
-      }
+    ? createMockRepositories()
     : {
         catalog: createHttpCatalogRepository(http),
         orders: createHttpOrderRepository(http, { getCustomerToken }),
