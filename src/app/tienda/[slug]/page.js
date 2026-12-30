@@ -3,7 +3,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { Truck, ShieldCheck, CreditCard } from 'lucide-react';
 import { getServices } from '@/services/container';
 import { listProductSlugs } from '@/seo/productSlugs';
-import { FAILED, loadForPage, shortenPageLife } from '@/services/cache/pageLife';
+import { FAILED, loadForPage } from '@/services/cache/pageLife';
 import KeepLoading from '@/components/ui/KeepLoading';
 import Sprite from '@/components/ui/Sprite';
 import { ProductDetailSkeleton } from '@/components/product/ProductSkeletons';
@@ -48,11 +48,14 @@ const loadProduct = cache(async (slug) => {
 });
 // Recargo de Mercado Pago del backoffice. Se pide en paralelo con el producto
 // (no suma espera) y si falla la página sale igual, con el precio solo.
-const loadPaymentConfig = () =>
-  getServices().orders.getPaymentConfig().catch(async () => {
-    await shortenPageLife();
-    return null;
-  });
+// Solo lo que muestra PaymentPrices: esto queda guardado en el HTML de la ficha, y los datos
+// para transferir y el envío gratis cambian sin que el backend avise (los usa el checkout, en vivo).
+const loadPaymentConfig = async () => {
+  const config = await loadForPage('recargo de Mercado Pago', () => getServices().orders.getPaymentConfig(), { shared: true });
+  if (config === FAILED || !config) return null;
+  const { card_surcharge_enabled, card_surcharge_percent, mercadopago_enabled, transfer_enabled } = config;
+  return { card_surcharge_enabled, card_surcharge_percent, mercadopago_enabled, transfer_enabled };
+};
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
