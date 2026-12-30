@@ -1,0 +1,777 @@
+/* ==========================================================================
+   Botones flotantes y chat del asistente (components/assistant)
+
+   WhatsApp abajo y el bicho arriba, siempre visibles y siempre en el mismo
+   lugar: no se esconden ni se corren. Es cada página la que les deja lugar, con
+   --float-column (lo que ocupan de ancho desde el borde derecho).
+   ========================================================================== */
+:root {
+  --float-floor: calc(20px + env(safe-area-inset-bottom));
+  --float-right: calc(20px + env(safe-area-inset-right));
+  --float-wa: 56px;
+  --float-bot: 86px;
+  --float-column: calc(100px + env(safe-area-inset-right));
+}
+@media (max-width: 749px) {
+  :root {
+    --float-floor: calc(14px + env(safe-area-inset-bottom));
+    --float-right: calc(12px + env(safe-area-inset-right));
+    --float-wa: 52px;
+    --float-bot: 76px;
+    --float-column: calc(76px + env(safe-area-inset-right));
+  }
+}
+
+.wa-float {
+  position: fixed;
+  right: var(--float-right);
+  bottom: var(--float-floor);
+  z-index: 45;
+  display: flex;
+  width: var(--float-wa);
+  height: var(--float-wa);
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: #25d366;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  transition: background-color 0.2s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .wa-float:hover {
+    background: #1ebe5a;
+  }
+}
+.wa-float:focus-visible,
+.bot-float__btn:focus-visible {
+  outline: 3px solid theme('colors.coast.ink');
+  outline-offset: 3px;
+}
+
+/* El bicho recortado (sin fondo, base en curva), centrado sobre WhatsApp. Las
+   imágenes son 224x182 con el bicho centrado; el ancho extra es para la mano. */
+.bot-float {
+  position: fixed;
+  right: calc(var(--float-right) + var(--float-wa) / 2 - var(--float-bot) / 2);
+  bottom: calc(var(--float-floor) + var(--float-wa) + 10px);
+  z-index: 45;
+  display: flex;
+  align-items: center;
+}
+.bot-float__btn {
+  position: relative;
+  width: var(--float-bot);
+  aspect-ratio: 224 / 182;
+  border-radius: 20px;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.22));
+  transform-origin: 50% 100%;
+  transition: transform 0.3s var(--ease-soft);
+}
+.bot-float__pose {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+}
+.bot-float__pose.is-on {
+  opacity: 1;
+  transform-origin: 50% 100%;
+  animation: bot-pose-pop 0.38s var(--ease-soft);
+}
+.bot-float__wave {
+  z-index: 1;
+}
+@keyframes bot-pose-pop {
+  from {
+    transform: translateY(1.5px) scale(0.97);
+  }
+}
+.bot-float__hola {
+  position: absolute;
+  right: calc(100% + 4px);
+  top: 50%;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  background: #fff;
+  color: theme('colors.coast.ink');
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  opacity: 0;
+  transform: translate(6px, -50%) scale(0.9);
+  transform-origin: right center;
+  pointer-events: none;
+  transition:
+    opacity 0.2s ease,
+    transform 0.3s var(--ease-soft);
+}
+/* Con mouse: el aviso aparece solo mientras está encima. */
+@media (hover: hover) and (pointer: fine) {
+  .bot-float:hover .bot-float__btn {
+    transform: scale(1.06);
+  }
+  .bot-float:hover .bot-float__pose {
+    opacity: 0;
+  }
+  .bot-float:hover .bot-float__wave {
+    opacity: 1;
+  }
+  .bot-float:hover .bot-float__hola {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+}
+/* Con el chat abierto el globo de ayuda sobra. */
+.bot-float.is-chat .bot-float__hola {
+  display: none;
+}
+
+/* ---------- Lugar que les deja cada página ---------- */
+
+/* Barras pegadas abajo: el botón termina antes de los flotantes. El contenido va
+   centrado: en pantallas anchas ya hay lugar de sobra y no se corre nada. */
+.buy-bar .container-site {
+  padding-right: max(var(--outer), calc(var(--float-column) - max(0px, (100vw - 1400px) / 2)));
+}
+.checkout-paybar {
+  padding-right: var(--float-column);
+}
+@media (max-width: 1023px) {
+  .vault-bar {
+    margin-right: calc(var(--float-column) - var(--outer));
+  }
+}
+/* Aviso de cookies en el celular: tarjeta al lado de los botones, no una franja debajo. */
+@media (max-width: 749px) {
+  .cookie-banner {
+    right: var(--float-column);
+    bottom: var(--float-floor);
+    left: 12px;
+    width: auto;
+    border: 1px solid theme('colors.coast.line');
+    border-radius: 14px;
+    padding: 14px 44px 14px 14px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  }
+  .cookie-banner__accept {
+    width: calc(100% + 30px);
+  }
+}
+/* Vault y checkout: los montos llegan al borde. Con lugar de sobra, la columna queda
+   libre; en el celular, al final de la página se puede subir todo por encima. */
+@media (min-width: 750px) {
+  .container-site:has(.vault-page, .checkout-form) {
+    padding-right: max(var(--outer), calc(var(--float-column) - max(0px, (100vw - 1400px) / 2)));
+  }
+}
+
+/* ---------- Panel ---------- */
+.assistant {
+  --bubble: 18px;
+  position: fixed;
+  /* Al lado de los botones, con el borde de abajo a la altura del de WhatsApp. */
+  right: var(--float-column);
+  bottom: var(--float-floor);
+  z-index: 46;
+  display: flex;
+  width: min(400px, calc(100vw - var(--float-column) - 16px));
+  /* Termina debajo de la barra de anuncios y el encabezado, que van por encima. */
+  height: min(660px, calc(100dvh - var(--float-floor) - var(--header-height) - 47px));
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 20px;
+  background: theme('colors.coast.cream');
+  color: theme('colors.coast.ink');
+  box-shadow: 0 18px 50px rgba(47, 45, 44, 0.24), 0 0 0 1px rgba(47, 45, 44, 0.08);
+  outline: none;
+  animation: assistant-in 0.32s var(--ease-soft);
+  transform-origin: 100% 82%;
+}
+.assistant.is-closing {
+  opacity: 0;
+  transform: translate(8px, 8px) scale(0.97);
+  transition: opacity 0.15s ease-in, transform 0.15s ease-in;
+}
+@keyframes assistant-in {
+  from {
+    opacity: 0;
+    transform: translate(12px, 12px) scale(0.96);
+  }
+}
+.assistant :is(a, button):focus-visible {
+  outline: 2px solid theme('colors.coast.ink');
+  outline-offset: 2px;
+}
+
+/* Encabezado: el bicho se asoma apoyado en el borde y cambia de pose con la charla. */
+.assistant__head {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 10px 8px 0 10px;
+  border-bottom: 1px solid theme('colors.coast.sand');
+  background: theme('colors.coast.sand');
+}
+.assistant__avatar {
+  width: 78px;
+  flex: none;
+}
+.assistant__title {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  align-self: center;
+  gap: 2px;
+  padding-bottom: 8px;
+}
+.assistant__title strong {
+  font-family: var(--font-roboto-condensed), sans-serif;
+  font-size: 19px;
+  line-height: 1.1;
+}
+.assistant__title span {
+  font-size: 13px;
+  line-height: 1.25;
+  color: rgb(47 45 44 / 0.78);
+}
+.assistant__icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  align-self: center;
+  margin-bottom: 8px;
+  place-items: center;
+  border-radius: 9999px;
+  transition: background-color 0.15s ease;
+}
+.assistant__icon + .assistant__icon {
+  margin-left: -8px;
+}
+
+/* Conversación */
+.assistant__body {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+.assistant__log {
+  position: relative; /* offsetTop de cada mensaje se mide desde acá */
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: theme('colors.coast.sand-dark') transparent;
+  scrollbar-width: thin;
+}
+.assistant__log:focus-visible {
+  outline: 2px solid theme('colors.coast.ink');
+  outline-offset: -3px;
+}
+.assistant__thread {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 14px 18px;
+}
+.assistant__msg {
+  display: flex;
+  max-width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  animation: assistant-arrive 0.28s var(--ease-soft);
+}
+@keyframes assistant-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.assistant__bubble,
+.assistant__msg.is-user p {
+  padding: 10px 14px;
+  border-radius: var(--bubble);
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.assistant__bubble {
+  max-width: 92%;
+  border-bottom-left-radius: 5px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(47, 45, 44, 0.08);
+}
+.assistant__msg.is-user {
+  align-items: flex-end;
+  align-self: flex-end;
+  max-width: 84%;
+}
+.assistant__msg.is-user p {
+  border-bottom-right-radius: 5px;
+  background: theme('colors.coast.red-dark');
+  color: #fff;
+  white-space: pre-line;
+}
+.assistant__msg.is-error .assistant__bubble {
+  background: theme('colors.coast.red-soft');
+}
+.assistant__text > * + * {
+  margin-top: 7px;
+}
+.assistant__text ul {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.assistant__text li {
+  position: relative;
+  padding-left: 15px;
+}
+.assistant__text li::before {
+  position: absolute;
+  top: 0.58em;
+  left: 2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: theme('colors.coast.red');
+  content: '';
+}
+.assistant__text strong {
+  font-weight: 700;
+}
+.assistant-word {
+  animation: assistant-word 0.24s ease-out;
+}
+@keyframes assistant-word {
+  from {
+    opacity: 0;
+  }
+}
+
+.assistant__thinking {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: theme('colors.coast.gray');
+}
+.assistant__dots {
+  display: inline-flex;
+  gap: 4px;
+}
+.assistant__dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: theme('colors.coast.red');
+  animation: assistant-dot 1.2s infinite ease-in-out;
+}
+.assistant__dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.assistant__dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes assistant-dot {
+  0%, 70%, 100% {
+    opacity: 0.35;
+    transform: none;
+  }
+  35% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+/* Por dónde arrancar */
+.assistant__starters {
+  display: grid;
+  gap: 8px;
+}
+.assistant__starters button {
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  gap: 11px;
+  padding: 0 14px;
+  border: 1px solid theme('colors.coast.line');
+  border-radius: 14px;
+  background: #fff;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+  transition: border-color 0.15s ease;
+}
+.assistant__starters svg {
+  flex: none;
+  color: theme('colors.coast.red-dark');
+}
+
+/* Productos: foto, nombre, precio y link */
+.assistant__products {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 7px;
+}
+.assistant__products li {
+  animation: assistant-arrive 0.32s var(--ease-soft) backwards;
+}
+.assistant__products li:nth-child(2) {
+  animation-delay: 0.07s;
+}
+.assistant__products li:nth-child(3) {
+  animation-delay: 0.14s;
+}
+.assistant__products li:nth-child(4) {
+  animation-delay: 0.21s;
+}
+.assistant__product {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px 8px 8px;
+  border: 1px solid theme('colors.coast.line');
+  border-radius: 14px;
+  background: #fff;
+  transition: border-color 0.15s ease;
+}
+.assistant__photo {
+  display: grid;
+  width: 60px;
+  height: 84px;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 8px;
+  background: theme('colors.uns.stage');
+}
+.assistant__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.assistant__pinfo {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+.assistant__pname {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.assistant__pset {
+  overflow: hidden;
+  font-size: 13px;
+  color: theme('colors.coast.gray');
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.assistant__pmeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin-top: 3px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.assistant__pmeta em {
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: theme('colors.coast.cream-deep');
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+}
+.assistant__pmeta small {
+  font-size: 13px;
+  font-weight: 700;
+  color: theme('colors.coast.red-dark');
+}
+.assistant__parrow {
+  flex: none;
+  color: theme('colors.coast.mist');
+  transition: transform 0.2s var(--ease-soft), color 0.15s ease;
+}
+
+/* Botones y atajos */
+.assistant__actions,
+.assistant__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.assistant__actions a,
+.assistant__retry {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  border-radius: 9999px;
+  background: theme('colors.coast.ink');
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  transition: background-color 0.15s ease;
+}
+.assistant__actions a.is-wa {
+  background: #25d366;
+  color: #10301c; /* blanco sobre este verde no se lee */
+}
+.assistant__chips button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid theme('colors.coast.sand-dark');
+  border-radius: 9999px;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color 0.15s ease;
+}
+.assistant__more {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 15px;
+  border-radius: 9999px;
+  background: theme('colors.coast.ink');
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(47, 45, 44, 0.25);
+  translate: -50% 0;
+  animation: assistant-word 0.2s ease-out;
+}
+
+/* Sin cupo de IA por un rato */
+.assistant__pause {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 16px;
+  background: theme('colors.coast.cream-deep');
+  font-size: 13px;
+  line-height: 1.4;
+  animation: assistant-arrive 0.3s var(--ease-soft);
+}
+.assistant__pause p {
+  flex: 1;
+}
+.assistant__pause a {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  place-items: center;
+  border-radius: 9999px;
+  background: #25d366;
+  color: #fff;
+}
+
+/* Escribir */
+.assistant__form {
+  flex: none;
+  padding: 10px 12px 8px;
+  border-top: 1px solid theme('colors.coast.line');
+  background: #fff;
+}
+.assistant__field {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid theme('colors.coast.sand-dark');
+  border-radius: 24px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.assistant__field:focus-within {
+  border-color: theme('colors.coast.ink');
+  box-shadow: 0 0 0 3px rgb(47 45 44 / 0.1);
+}
+.assistant__field textarea {
+  min-width: 0;
+  max-height: 118px;
+  flex: 1;
+  padding: 8px 4px 8px 13px;
+  background: none;
+  /* 16px: en iPhone, menos de eso hace zoom al tocar el campo. */
+  font-size: 16px;
+  line-height: 1.5;
+  outline: none;
+  resize: none;
+}
+.assistant__field textarea::placeholder {
+  color: theme('colors.coast.gray');
+}
+.assistant__field button {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  place-items: center;
+  border-radius: 9999px;
+  background: theme('colors.coast.red-dark');
+  color: #fff;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.assistant__field button:disabled {
+  background: theme('colors.coast.cream-deep');
+  color: theme('colors.coast.gray');
+}
+.assistant__hint {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: center;
+  color: theme('colors.coast.gray');
+}
+
+/* Solo con mouse: en táctil lo último tocado quedaría marcado. */
+@media (hover: hover) and (pointer: fine) {
+  .assistant__icon:hover {
+    background: rgb(47 45 44 / 0.1);
+  }
+  .assistant__starters button:hover,
+  .assistant__product:hover {
+    border-color: theme('colors.coast.ink');
+  }
+  .assistant__product:hover .assistant__parrow {
+    color: theme('colors.coast.ink');
+    transform: translateX(3px);
+  }
+  .assistant__chips button:hover {
+    background: #fff;
+  }
+  .assistant__actions a:not(.is-wa):hover,
+  .assistant__retry:hover {
+    background: #000;
+  }
+  .assistant__field button:not(:disabled):hover {
+    background: theme('colors.coast.ink');
+  }
+}
+
+/* Notebook baja (o con zoom): usa también el alto del encabezado, y el suyo se achica. */
+@media (min-width: 750px) and (max-height: 680px) {
+  .assistant {
+    z-index: 55;
+    height: calc(100dvh - var(--float-floor) - 12px);
+    max-height: 600px;
+  }
+  .assistant__avatar {
+    width: 62px;
+  }
+}
+
+/* Celular, parado o acostado: pantalla completa. Es una ventana aparte: lo de atrás no se usa. */
+@media (max-width: 749px), (max-height: 440px) {
+  .assistant {
+    inset: 0;
+    top: var(--seen-top, 0);
+    z-index: 60;
+    width: auto;
+    height: var(--seen-height, 100dvh);
+    max-height: none;
+    border-radius: 0;
+    animation-name: assistant-up;
+  }
+  @keyframes assistant-up {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+  .assistant__head {
+    padding-top: calc(10px + env(safe-area-inset-top));
+  }
+  .assistant__head,
+  .assistant__thread,
+  .assistant__form,
+  .assistant__pause {
+    padding-right: max(14px, env(safe-area-inset-right));
+    padding-left: max(14px, env(safe-area-inset-left));
+  }
+  .assistant__form {
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+  .assistant__field button {
+    width: 44px;
+    height: 44px;
+  }
+  .assistant__field textarea {
+    padding-block: 10px;
+  }
+  body:has(.assistant) {
+    overflow: hidden;
+  }
+}
+/* Acostado: poco alto, todo más compacto y las tarjetas de a dos. */
+@media (max-height: 440px) {
+  .assistant__head {
+    padding-top: 4px;
+  }
+  .assistant__avatar {
+    width: 48px;
+  }
+  .assistant__title {
+    padding-bottom: 2px;
+  }
+  .assistant__title span {
+    display: none;
+  }
+  .assistant__icon {
+    margin-bottom: 0;
+  }
+  .assistant__starters,
+  .assistant__products {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .assistant__form {
+    padding-top: 6px;
+  }
+  .assistant__hint {
+    margin-top: 3px;
+  }
+  .assistant__field textarea {
+    max-height: 70px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant,
+  .assistant *,
+  .assistant.is-closing,
+  .bot-float__pose,
+  .bot-float__hola,
+  .bot-float__btn,
+  .wa-float {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,161 @@
+'use client';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  botMessage,
+  contextOf,
+  errorMessage,
+  GREETING,
+  loadConversation,
+  loadPause,
+  pauseFrom,
+  saveConversation,
+  savePause,
+  toBotMessage,
+  userMessage,
+} from '@/domain/assistant';
+import { getServices } from '@/services/container';
+
+// Las respuestas sin IA llegan al instante: sin este mínimo el "Pensando" sería un parpadeo.
+const MIN_THINKING_MS = 450;
+// Sin novedades del servidor por este tiempo, se corta y se ofrece reintentar.
+const IDLE_MS = 25000;
+const STOPPED = 'stopped';
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * La charla: mensajes, respuesta que va llegando, errores con reintento y cupo de la IA.
+ *
+ * `busy`: null | 'thinking' | 'searching' | 'answering'
+ * Mensaje `live`: se está escribiendo. `fresh`: acaba de llegar (aparece de a palabras).
+ */
+export function useAssistant() {
+  const [messages, setMessages] = useState(loadConversation);
+  const [busy, setBusy] = useState(null);
+  const [pause, setPause] = useState(loadPause);
+  const current = useRef(null); // { controller } de la consulta en curso
+  const latest = useRef(messages);
+  latest.current = messages;
+
+  useEffect(() => saveConversation(messages), [messages]);
+  useEffect(() => savePause(pause), [pause]);
+  useEffect(() => () => current.current?.abort(STOPPED), []);
+
+  // El aviso se va solo cuando vuelve a haber cupo.
+  useEffect(() => {
+    if (!pause) return undefined;
+    const timer = setTimeout(() => setPause(null), Math.min(Math.max(0, pause.until - Date.now()), 2 ** 31 - 1));
+    return () => clearTimeout(timer);
+  }, [pause]);
+
+  const ask = useCallback(async (question, before) => {
+    const controller = new AbortController();
+    current.current = controller;
+    setBusy('thinking');
+
+    let idle;
+    const alive = () => {
+      clearTimeout(idle);
+      idle = setTimeout(() => controller.abort(new DOMException('Sin respuesta', 'TimeoutError')), IDLE_MS);
+    };
+    alive();
+
+    const minimum = wait(MIN_THINKING_MS);
+    let ready = false;
+    let written = '';
+    const live = { ...botMessage('…'), live: true, fresh: true };
+    // Lo que ya llegó pasa a la charla; si todavía no hay nada, no hay mensaje.
+    const show = () => {
+      if (!ready || current.current !== controller) return;
+      setMessages((prev) => [...prev.filter((m) => m.id !== live.id), ...(written.trim() ? [{ ...live, text: written.trim() }] : [])]);
+      if (written.trim()) setBusy('answering');
+    };
+    minimum.then(() => {
+      ready = true;
+      if (written) show();
+    });
+    const finish = (message) =>
+      setMessages((prev) => [...prev.filter((m) => m.id !== live.id), { ...message, id: live.id, fresh: true }]);
+
+    try {
+      const { reply, ai } = await getServices().assistant.chat(
+        { message: question, ...contextOf(before) },
+        {
+          signal: controller.signal,
+          onStatus(state) {
+            alive();
+            written = '';
+            show();
+            setBusy(state === 'searching' ? 'searching' : 'thinking');
+          },
+          onText(piece) {
+            alive();
+            written += piece;
+            show();
+          },
+        },
+      );
+      await minimum;
+      if (current.current !== controller) return;
+      finish(toBotMessage(reply));
+      if (ai) setPause(ai.used ? null : pauseFrom(ai));
+    } catch (error) {
+      if (current.current !== controller) return;
+      if (controller.signal.reason === STOPPED) finish(written.trim() ? botMessage(written) : { ...botMessage('Detuviste la respuesta.'), retry: question });
+      else finish(errorMessage(error, question));
+    } finally {
+      clearTimeout(idle);
+      if (current.current === controller) {
+        current.current = null;
+        setBusy(null);
+      }
+    }
+  }, []);
+
+  /** Devuelve false si no se mandó (vacío, o todavía contestando). */
+  const send = useCallback(
+    (value) => {
+      const message = userMessage(value);
+      if (!message.text || current.current) return false;
+      const before = latest.current.map((m) => (m.retry ? { ...m, retry: '' } : m));
+      setMessages([...before, message]);
+      ask(message.text, before);
+      return true;
+    },
+    [ask],
+  );
+
+  /** Vuelve a mandar la pregunta que falló: saca el error y NO repite el mensaje del cliente. */
+  const retry = useCallback(
+    (failed) => {
+      if (current.current) return;
+      const rest = latest.current.filter((m) => m.id !== failed.id);
+      setMessages(rest);
+      ask(failed.retry, rest.at(-1)?.role === 'user' ? rest.slice(0, -1) : rest);
+    },
+    [ask],
+  );
+
+  /** Opción del saludo que se contesta acá, sin ir al servidor. */
+  const answerLocally = useCallback((question, answer) => {
+    if (current.current) return;
+    setMessages((prev) => [...prev, userMessage(question), { ...botMessage(answer), fresh: true }]);
+  }, []);
+
+  const stop = useCallback(() => current.current?.abort(STOPPED), []);
+
+  const restart = useCallback(() => {
+    const controller = current.current;
+    current.current = null;
+    controller?.abort(STOPPED);
+    setBusy(null);
+    setMessages([GREETING]);
+  }, []);
+
+  /** Terminó de aparecer: no se vuelve a animar al reabrir el chat. */
+  const settle = useCallback((id) => {
+    setMessages((prev) => prev.map((m) => (m.id === id && m.fresh ? { ...m, fresh: false } : m)));
+  }, []);
+
+  return { messages, busy, pause, send, retry, answerLocally, stop, restart, settle };
+}
