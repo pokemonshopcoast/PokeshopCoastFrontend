@@ -3,6 +3,7 @@ import { createHttpAssistantRepository } from '@/services/assistant/assistantRep
 import { createHttpClient } from '@/services/http/httpClient';
 
 const encoder = new TextEncoder();
+let token = null;
 function respond(chunks, init = {}) {
   const body = new ReadableStream({
     start(controller) {
@@ -17,7 +18,7 @@ const repository = (...responses) => {
   const fetch = vi.fn();
   responses.forEach((r) => fetch.mockImplementationOnce(async () => r));
   vi.stubGlobal('fetch', fetch);
-  return { fetch, repo: createHttpAssistantRepository(createHttpClient({ baseUrl: 'http://api', getHeaders: () => ({ 'X-Customer-Token': 'secreto' }) })) };
+  return { fetch, repo: createHttpAssistantRepository(createHttpClient({ baseUrl: 'http://api' }), { getCustomerToken: async () => token }) };
 };
 const done = event({ type: 'done', reply: { text: 'Envíos sí' }, ai: null });
 
@@ -28,9 +29,19 @@ describe('asistente: respuesta de a poco', () => {
     const seen = [];
     const result = await repo.chat({ message: 'hola', history: [], seen: [] }, { onStatus: (s) => seen.push(s), onText: (t) => seen.push(t) });
     expect(seen).toEqual(['thinking', 'Envíos ']);
-    expect(result).toEqual({ reply: { text: 'Envíos sí' }, ai: null });
-    // El asistente no necesita saber quién es: la sesión no viaja.
+    expect(result).toEqual({ reply: { text: 'Envíos sí' }, ai: null, private: false, step: null });
     expect(fetch.mock.calls[0][1].headers).not.toHaveProperty('X-Customer-Token');
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).not.toHaveProperty('claims');
+  });
+
+  it('con sesión manda el token, y el paso de los claims va y vuelve', async () => {
+    token = 'mi-sesion';
+    const { repo, fetch } = repository(respond([event({ type: 'done', reply: { text: 'ok' }, ai: null, private: true, step: { name: '', number: '3778' } })]));
+    const result = await repo.chat({ message: '3778', history: [], seen: [], claims: { name: '', number: '' } });
+    token = null;
+    expect(fetch.mock.calls[0][1].headers['X-Customer-Token']).toBe('mi-sesion');
+    expect(JSON.parse(fetch.mock.calls[0][1].body).claims).toEqual({ name: '', number: '' });
+    expect(result).toMatchObject({ private: true, step: { name: '', number: '3778' } });
   });
 
   it('una respuesta que se corta sin terminar es un error, no una respuesta vacía', async () => {
@@ -40,7 +51,7 @@ describe('asistente: respuesta de a poco', () => {
 
   it('con un backend sin la charla con IA usa el chat básico', async () => {
     const { repo, fetch } = repository(new Response('{}', { status: 404 }), new Response(JSON.stringify({ text: 'Básico' }), { status: 200 }));
-    expect(await repo.chat({ message: 'hola' })).toEqual({ reply: { text: 'Básico' }, ai: null });
+    expect(await repo.chat({ message: 'hola' })).toEqual({ reply: { text: 'Básico' }, ai: null, private: false, step: null });
     expect(fetch.mock.calls[1][0]).toBe('http://api/assistant/ask/');
   });
 

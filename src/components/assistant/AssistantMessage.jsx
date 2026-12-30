@@ -5,6 +5,7 @@ import WhatsappIcon from '@/components/layout/WhatsappIcon';
 import Link from '@/components/ui/Link';
 import { formatPrice } from '@/domain/money';
 import AnswerText from './AnswerText';
+import ClaimList from './ClaimList';
 
 function ProductCard({ product }) {
   const { name, href, image, badge, price, discount, over_budget: overBudget } = product;
@@ -49,7 +50,7 @@ export default function AssistantMessage({ message, isLast, busy, onSettled, onR
       </div>
     );
   }
-  const { products = [], actions = [], chips = [] } = message;
+  const { products = [], actions = [], chips = [], claims = [] } = message;
   // Lo que acompaña a la respuesta entra cuando terminó de aparecer el texto.
   const ready = !message.live && !message.fresh;
   return (
@@ -67,6 +68,7 @@ export default function AssistantMessage({ message, isLast, busy, onSettled, onR
           ))}
         </ul>
       )}
+      {ready && claims.length > 0 && <ClaimList claims={claims} />}
       {ready && actions.length > 0 && (
         <div className="assistant__actions">
           {actions.map((a) => (

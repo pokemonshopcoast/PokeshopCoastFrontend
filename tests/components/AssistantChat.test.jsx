@@ -122,6 +122,51 @@ describe('chat del asistente', () => {
     expect(container.querySelector('.assistant__log img, .assistant__log a')).toBeNull();
   });
 
+  describe('mis claims', () => {
+    const asks = { reply: { text: 'Decime el nombre y los últimos 4 números de tu celu.' }, ai: null, private: true, step: { name: '', number: '' } };
+    const found = { reply: { text: 'Sí, encontré una claim del 29/12, pendiente de pago.', actions: [{ label: 'Ingresar o crear cuenta', url: '/cuenta/ingresar?next=/cuenta/vault' }] }, ai: null, private: true, step: null };
+    const stored = () => sessionStorage.getItem('psc-assistant-v3') || '';
+
+    it('pide los datos, lo aclara en el pie, y nada de eso se guarda ni se manda con la charla', async () => {
+      chat.mockResolvedValueOnce(answer()).mockResolvedValueOnce(asks).mockResolvedValueOnce(found).mockResolvedValueOnce(answer());
+      open();
+      await type('charizard');
+      await screen.findByRole('link', { name: /Charizard/ });
+      await type('tengo claims?');
+      expect(await screen.findByText(/Solo para buscar tus claims: no se guarda ni pasa por la IA/)).toBeInTheDocument();
+      expect(screen.queryByText(/No pases datos personales/)).toBeNull();
+      expect(field()).toHaveAttribute('placeholder', 'Ej: tomi3778');
+      await type('tomi3778');
+      expect(chat.mock.calls[2][0].claims).toEqual({ name: '', number: '' });
+      expect(await screen.findByRole('link', { name: 'Ingresar o crear cuenta' })).toHaveAttribute('href', '/cuenta/ingresar?next=/cuenta/vault');
+      expect(screen.getByText(/No pases datos personales/)).toBeInTheDocument();
+      // En pantalla está; guardado o de contexto para lo próximo, no.
+      expect(log().getByText('tomi3778')).toBeInTheDocument();
+      await type('pikachu');
+      await waitFor(() => expect(chat).toHaveBeenCalledTimes(4));
+      expect(chat.mock.calls[3][0]).toMatchObject({ claims: null });
+      expect(chat.mock.calls[3][0].history.map((m) => m.text)).toEqual(['charizard', reply.text]);
+      await waitFor(() => expect(stored()).toContain('pikachu'));
+      for (const secret of ['tomi', '3778', '29/12', 'claims?']) expect(stored()).not.toContain(secret);
+    });
+
+    it('con sesión dibuja cada claim con su estado, y al cambiar de cuenta se borra', async () => {
+      const claim = { date: '2026-12-29', due_on: '2020-01-05', status: 'overdue', total: '7500.00', units: 2, rejected: false };
+      chat.mockResolvedValue({ reply: { text: 'Tenés claims sin pagar.', claims: [claim, { ...claim, date: '2026-12-20', rejected: true }, { ...claim, status: 'paid', units: 1 }, { ...claim, status: 'raro' }] }, ai: null, private: true, step: null });
+      const { rerender } = open({ userId: 'ash' });
+      await type('debo algo?');
+      const rows = await within(await screen.findByRole('list', { name: 'Tus claims' })).findAllByRole('listitem');
+      expect(rows).toHaveLength(3);
+      expect(rows[0]).toHaveTextContent(/Claim del 29\/12.*7\.500.*2 cartas · Venció el 05\/01.*Vencida/);
+      expect(rows[1]).toHaveTextContent('Comprobante rechazado');
+      expect(rows[2]).toHaveTextContent(/1 carta.*Abonada/);
+      expect(rows[2]).not.toHaveTextContent('Venc');
+      rerender(<AssistantChat open onClose={() => {}} userId={null} />);
+      await waitFor(() => expect(screen.queryByRole('list', { name: 'Tus claims' })).toBeNull());
+      expect(log().queryByText('debo algo?')).toBeNull();
+    });
+  });
+
   it('las opciones del saludo arrancan la charla; Escape cierra', async () => {
     chat.mockResolvedValue(answer());
     const onClose = vi.fn();

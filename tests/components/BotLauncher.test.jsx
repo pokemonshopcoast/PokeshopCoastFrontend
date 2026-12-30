@@ -5,6 +5,8 @@ import BotLauncher from '@/components/assistant/BotLauncher';
 
 vi.mock('@/services/container', () => ({ getServices: () => ({ assistant: { chat: vi.fn() } }) }));
 
+vi.mock('@/components/auth/SessionProvider', () => ({ useSession: () => ({ user: null }) }));
+
 beforeEach(() => {
   sessionStorage.clear();
   window.matchMedia = vi.fn((query) => ({ matches: query.includes('reduce'), addEventListener() {}, removeEventListener() {} }));

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   botMessage,
+  claimsStep,
   contextOf,
   errorMessage,
   GREETING,
@@ -28,11 +29,16 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  *
  * `busy`: null | 'thinking' | 'searching' | 'answering'
  * Mensaje `live`: se está escribiendo. `fresh`: acaba de llegar (aparece de a palabras).
+ * `step`: se le está pidiendo quién es para buscar sus claims (null = no).
+ * `userId`: al cambiar de cuenta se borra lo privado que haya en la charla.
  */
-export function useAssistant() {
+export function useAssistant({ userId = null } = {}) {
   const [messages, setMessages] = useState(loadConversation);
   const [busy, setBusy] = useState(null);
   const [pause, setPause] = useState(loadPause);
+  const [step, setStep] = useState(null);
+  const waiting = useRef(null);
+  waiting.current = step;
   const current = useRef(null); // { controller } de la consulta en curso
   const latest = useRef(messages);
   latest.current = messages;
@@ -47,6 +53,25 @@ export function useAssistant() {
     const timer = setTimeout(() => setPause(null), Math.min(Math.max(0, pause.until - Date.now()), 2 ** 31 - 1));
     return () => clearTimeout(timer);
   }, [pause]);
+
+  // Entró, salió o cambió de cuenta: lo que se mostró de la anterior no queda a la vista de nadie.
+  const lastUser = useRef(userId);
+  useEffect(() => {
+    const before = lastUser.current;
+    if (before === userId) return;
+    lastUser.current = userId;
+    if (before && current.current) {
+      const controller = current.current;
+      current.current = null;
+      controller.abort(STOPPED);
+      setBusy(null);
+    }
+    setStep(null);
+    setMessages((prev) => {
+      const rest = prev.filter((m) => !m.private);
+      return rest.length ? rest : [GREETING];
+    });
+  }, [userId]);
 
   const ask = useCallback(async (question, before) => {
     const controller = new AbortController();
@@ -74,12 +99,17 @@ export function useAssistant() {
       ready = true;
       if (written) show();
     });
-    const finish = (message) =>
-      setMessages((prev) => [...prev.filter((m) => m.id !== live.id), { ...message, id: live.id, fresh: true }]);
+    const finish = (message, asked = {}) =>
+      setMessages((prev) => {
+        const rest = prev.filter((m) => m.id !== live.id);
+        // La pregunta queda marcada igual que la respuesta.
+        if (rest.at(-1)?.role === 'user') rest[rest.length - 1] = { ...rest.at(-1), ...asked };
+        return [...rest, { ...message, id: live.id, fresh: true }];
+      });
 
     try {
-      const { reply, ai } = await getServices().assistant.chat(
-        { message: question, ...contextOf(before) },
+      const { reply, ai, private: isPrivate = false, step: next = null } = await getServices().assistant.chat(
+        { message: question, ...contextOf(before), claims: waiting.current },
         {
           signal: controller.signal,
           onStatus(state) {
@@ -97,7 +127,8 @@ export function useAssistant() {
       );
       await minimum;
       if (current.current !== controller) return;
-      finish(toBotMessage(reply));
+      finish({ ...toBotMessage(reply), private: isPrivate }, { private: isPrivate });
+      setStep(claimsStep(next));
       if (ai) setPause(ai.used ? null : pauseFrom(ai));
     } catch (error) {
       if (current.current !== controller) return;
@@ -115,7 +146,8 @@ export function useAssistant() {
   /** Devuelve false si no se mandó (vacío, o todavía contestando). */
   const send = useCallback(
     (value) => {
-      const message = userMessage(value);
+      // Mientras se le pide quién es, lo que escribe es privado hasta que el backend diga lo contrario.
+      const message = { ...userMessage(value), private: Boolean(waiting.current) };
       if (!message.text || current.current) return false;
       const before = latest.current.map((m) => (m.retry ? { ...m, retry: '' } : m));
       setMessages([...before, message]);
@@ -139,6 +171,7 @@ export function useAssistant() {
   /** Opción del saludo que se contesta acá, sin ir al servidor. */
   const answerLocally = useCallback((question, answer) => {
     if (current.current) return;
+    setStep(null);
     setMessages((prev) => [...prev, userMessage(question), { ...botMessage(answer), fresh: true }]);
   }, []);
 
@@ -149,6 +182,7 @@ export function useAssistant() {
     current.current = null;
     controller?.abort(STOPPED);
     setBusy(null);
+    setStep(null);
     setMessages([GREETING]);
   }, []);
 
@@ -157,5 +191,5 @@ export function useAssistant() {
     setMessages((prev) => prev.map((m) => (m.id === id && m.fresh ? { ...m, fresh: false } : m)));
   }, []);
 
-  return { messages, busy, pause, send, retry, answerLocally, stop, restart, settle };
+  return { messages, busy, pause, step, send, retry, answerLocally, stop, restart, settle };
 }

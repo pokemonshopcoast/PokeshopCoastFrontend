@@ -2,6 +2,7 @@
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
+import { useSession } from '@/components/auth/SessionProvider';
 import Sprite from '@/components/ui/Sprite';
 
 /**
@@ -30,6 +31,7 @@ const SEQUENCE = [
 ];
 
 export default function BotLauncher() {
+  const { user } = useSession();
   const [step, setStep] = useState(0);
   const [open, setOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -59,7 +61,7 @@ export default function BotLauncher() {
 
   return (
     <>
-      {loaded && <AssistantChat open={open} onClose={close} />}
+      {loaded && <AssistantChat open={open} onClose={close} userId={user?.id ?? null} />}
       <div className={`bot-float${open ? ' is-chat' : ''}`}>
         <span className="bot-float__hola" aria-hidden="true">
           {HINT}

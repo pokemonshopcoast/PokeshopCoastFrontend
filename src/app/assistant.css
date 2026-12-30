@@ -622,6 +622,38 @@
   transition: transform 0.2s var(--ease-soft), color 0.15s ease;
 }
 
+/* Claims de quien inició sesión: fecha y monto arriba; cartas, vencimiento y estado abajo. */
+.assistant__claims {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 7px;
+}
+.assistant__claims li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px 12px;
+  padding: 11px 14px;
+  border: 1px solid theme('colors.coast.line');
+  border-radius: 14px;
+  background: #fff;
+  animation: assistant-arrive 0.32s var(--ease-soft) backwards;
+}
+.assistant__claims b {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.assistant__claim-date {
+  font-size: 14px;
+  font-weight: 700;
+}
+.assistant__claim-info {
+  font-size: 13px;
+  color: theme('colors.coast.gray');
+}
+
 /* Botones y atajos */
 .assistant__actions,
 .assistant__chips {
