@@ -12,7 +12,7 @@ export default function ClaimList({ claims }) {
         const { label, tone } = claim.rejected ? REJECTED : LOT_STATUS[claim.status];
         const owed = claim.status !== 'paid' && claim.status !== 'review';
         return (
-          <li key={`${claim.date}-${claim.status}-${claim.total}`}>
+          <li key={`${claim.date}-${claim.status}-${claim.total}`} className={claim.rejected ? 'is-rejected' : undefined}>
             <span className="assistant__claim-date">Claim del {shortDate(claim.date)}</span>
             <b>{formatPrice(claim.total)}</b>
             <span className="assistant__claim-info">{[countCards(claim.units), owed && dueText(claim)].filter(Boolean).join(' · ')}</span>

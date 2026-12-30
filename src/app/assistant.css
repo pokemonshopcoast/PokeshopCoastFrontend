@@ -645,6 +645,11 @@
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
+/* Este cartel es más largo: va solo en su renglón, así no parte el vencimiento. */
+.assistant__claims .is-rejected > :nth-child(n + 3) {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
 .assistant__claim-date {
   font-size: 14px;
   font-weight: 700;
@@ -832,6 +837,15 @@
   }
   .assistant__avatar {
     width: 62px;
+  }
+  .assistant__thread {
+    padding-block: 12px;
+  }
+  .assistant__starters {
+    gap: 6px;
+  }
+  .assistant__starters button {
+    min-height: 42px;
   }
 }
 
