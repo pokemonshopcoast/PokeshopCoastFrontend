@@ -127,7 +127,46 @@
     transform: translate(0, -50%);
   }
 }
-/* Con el chat abierto el globo de ayuda sobra. */
+/* Chat abierto: el bicho pasa al encabezado y acá queda la X, mismo lugar y mismo
+   tamaño. Al cerrar espera a que se vaya el panel: nunca se ven dos bichos. */
+.bot-float__bicho,
+.bot-float__x {
+  position: absolute;
+  inset: 0;
+  transition:
+    opacity 0.2s ease,
+    transform 0.3s var(--ease-soft),
+    visibility 0.2s;
+}
+.bot-float__bicho {
+  transform-origin: 50% 100%;
+  transition-delay: 0.16s;
+}
+.bot-float__x {
+  display: grid;
+  width: auto;
+  height: 100%;
+  aspect-ratio: 1;
+  margin: 0 auto;
+  place-items: center;
+  border-radius: 9999px;
+  background: theme('colors.coast.ink');
+  color: #fff;
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.6);
+  visibility: hidden;
+}
+.bot-float.is-chat .bot-float__bicho {
+  opacity: 0;
+  transform: scale(0.6);
+  transition-delay: 0s;
+  visibility: hidden;
+}
+.bot-float.is-chat .bot-float__x {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+}
 .bot-float.is-chat .bot-float__hola {
   display: none;
 }
@@ -729,6 +768,13 @@
   body:has(.assistant) {
     overflow: hidden;
   }
+  /* El panel tapa todo: para cerrar está la X del encabezado. */
+  .bot-float.is-chat {
+    visibility: hidden;
+  }
+  .bot-float.is-chat .bot-float__x {
+    visibility: hidden;
+  }
 }
 /* Acostado: poco alto, todo más compacto y las tarjetas de a dos. */
 @media (max-height: 440px) {
@@ -768,6 +814,8 @@
   .assistant *,
   .assistant.is-closing,
   .bot-float__pose,
+  .bot-float__bicho,
+  .bot-float__x,
   .bot-float__hola,
   .bot-float__btn,
   .wa-float {
