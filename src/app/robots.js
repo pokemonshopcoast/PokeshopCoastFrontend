@@ -1,4 +1,4 @@
-import { PRIVATE_PATHS, absoluteUrl } from '@/config/seo';
+import { AI_TRAINING_BOTS, PRIVATE_PATHS, absoluteUrl } from '@/config/seo';
 
 /**
  * Los filtros de /tienda NO se bloquean acá: llevan noindex,follow (ver
@@ -7,7 +7,10 @@ import { PRIVATE_PATHS, absoluteUrl } from '@/config/seo';
  */
 export default function robots() {
   return {
-    rules: [{ userAgent: '*', allow: '/', disallow: [...PRIVATE_PATHS] }],
+    rules: [
+      { userAgent: '*', allow: '/', disallow: [...PRIVATE_PATHS] },
+      { userAgent: [...AI_TRAINING_BOTS], disallow: '/' },
+    ],
     sitemap: absoluteUrl('/sitemap.xml'),
   };
 }
