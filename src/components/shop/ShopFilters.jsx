@@ -7,10 +7,13 @@ import { LANGUAGES } from '@/domain/productTraits';
 import { getServices } from '@/services/container';
 import { signalNavigationStart } from '@/components/layout/NavigationProgress';
 
-const SETS_PREVIEW = 8;
-const FACET_PARAMS = ['sealed_type', 'set', 'rarity', 'condition', 'language'];
+const OPTIONS_PREVIEW = 8;
+const FACET_PARAMS = ['sealed_type', 'set', 'rarity', 'artist', 'condition', 'language'];
 
 const normalize = (text) => (text || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+/** 'ken-sugimori' → 'Ken Sugimori': mientras llegan las opciones, o si ese artista ya no tiene stock. */
+const nameFromSlug = (slug) => slug.split('-').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
 
 /** Lista con casillas: cada opción con su cantidad en stock. */
 function OptionList({ options, selected, onToggle, emptyText = 'Sin opciones con stock para esta búsqueda.' }) {
@@ -44,17 +47,22 @@ function OptionList({ options, selected, onToggle, emptyText = 'Sin opciones con
   );
 }
 
-/** Expansiones: las de más stock y un buscador para el resto (son cientos). */
-function SetOptions({ sets, selected, onToggle }) {
+/**
+ * Lista larga (expansiones, artistas): las primeras y un buscador para el resto, que son cientos.
+ * `noun`: { one: 'expansión', many: 'expansiones', none: 'No hay stock de esa expansión.', all: 'Ver las' }
+ */
+function SearchableOptions({ options, selected, onToggle, noun }) {
   const [query, setQuery] = useState('');
   const [all, setAll] = useState(false);
   const term = normalize(query.trim());
   const filtered = useMemo(() => {
-    if (!term) return sets;
-    return sets.filter((s) => normalize(`${s.name} ${s.abbreviation}`).includes(term));
-  }, [sets, term]);
+    if (!term) return options;
+    return options.filter((o) => normalize(`${o.label} ${o.hint || ''}`).includes(term));
+  }, [options, term]);
   // Las elegidas siempre a la vista, aunque no estén entre las primeras.
-  const visible = term || all ? filtered : [...sets.filter((s) => selected.includes(s.slug)), ...sets.filter((s) => !selected.includes(s.slug)).slice(0, SETS_PREVIEW)];
+  const visible = term || all
+    ? filtered
+    : [...options.filter((o) => selected.includes(o.value)), ...options.filter((o) => !selected.includes(o.value)).slice(0, OPTIONS_PREVIEW)];
   return (
     <div className="space-y-2">
       <label className="flex items-center gap-2 border border-uns-border px-3 focus-within:border-black">
@@ -62,27 +70,24 @@ function SetOptions({ sets, selected, onToggle }) {
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder={`Buscar entre ${sets.length} expansiones`}
-          aria-label="Buscar expansión"
+          placeholder={`Buscar entre ${options.length} ${noun.many}`}
+          aria-label={`Buscar ${noun.one}`}
           className="w-full bg-transparent py-2.5 text-[13px] outline-none"
         />
       </label>
       <div className="max-h-72 overflow-y-auto pr-1">
-        <OptionList
-          options={visible.map((s) => ({ value: s.slug, label: s.name, hint: s.abbreviation, count: s.count }))}
-          selected={selected}
-          onToggle={onToggle}
-          emptyText="No hay stock de esa expansión."
-        />
+        <OptionList options={visible} selected={selected} onToggle={onToggle} emptyText={noun.none} />
       </div>
-      {!term && !all && sets.length > SETS_PREVIEW && (
+      {!term && !all && options.length > OPTIONS_PREVIEW && (
         <button type="button" onClick={() => setAll(true)} className="w-full py-1.5 text-[11px] font-bold uppercase tracking-[0.1em] underline underline-offset-2">
-          Ver las {sets.length} expansiones
+          {noun.all} {options.length} {noun.many}
         </button>
       )}
     </div>
   );
 }
+const SET_NOUN = { one: 'expansión', many: 'expansiones', none: 'No hay stock de esa expansión.', all: 'Ver las' };
+const ARTIST_NOUN = { one: 'artista', many: 'artistas', none: 'No hay stock de ese artista.', all: 'Ver los' };
 
 /** Botón con menú desplegable (en mobile ocupa todo el ancho). */
 function Dropdown({ label, count, children }) {
@@ -166,6 +171,7 @@ export default function ShopFilters() {
   const labelFor = {
     set: (v) => facets?.sets.find((s) => s.slug === v)?.name || v,
     rarity: (v) => v,
+    artist: (v) => facets?.artists?.find((a) => a.slug === v)?.name || nameFromSlug(v),
     condition: (v) => facets?.conditions.find((c) => c.value === v)?.name || v,
     language: (v) => LANGUAGES[v]?.label || v,
     sealed_type: (v) => SEALED_TYPES.find((t) => t.value === v)?.label || v,
@@ -176,6 +182,7 @@ export default function ShopFilters() {
 
   const sets = facets?.sets || [];
   const rarities = facets?.rarities || [];
+  const artists = facets?.artists || [];
   const conditions = facets?.conditions || [];
   const languages = facets?.languages || [];
   // Sellados: los 5 tipos siempre a la vista (con su cantidad cuando llegan las opciones).
@@ -227,7 +234,12 @@ export default function ShopFilters() {
         </span>
         {sets.length > 0 && (
           <Dropdown label="Expansión" count={selected('set').length}>
-            <SetOptions sets={sets} selected={selected('set')} onToggle={(v) => toggleParam('set', v)} />
+            <SearchableOptions
+              noun={SET_NOUN}
+              options={sets.map((s) => ({ value: s.slug, label: s.name, hint: s.abbreviation, count: s.count }))}
+              selected={selected('set')}
+              onToggle={(v) => toggleParam('set', v)}
+            />
           </Dropdown>
         )}
         {rarities.length > 0 && (
@@ -235,6 +247,16 @@ export default function ShopFilters() {
             <div className="max-h-80 overflow-y-auto pr-1">
               <OptionList options={rarities.map((r) => ({ value: r.value, label: r.value, count: r.count }))} selected={selected('rarity')} onToggle={(v) => toggleParam('rarity', v)} />
             </div>
+          </Dropdown>
+        )}
+        {artists.length > 0 && (
+          <Dropdown label="Artista" count={selected('artist').length}>
+            <SearchableOptions
+              noun={ARTIST_NOUN}
+              options={artists.map((a) => ({ value: a.slug, label: a.name, count: a.count }))}
+              selected={selected('artist')}
+              onToggle={(v) => toggleParam('artist', v)}
+            />
           </Dropdown>
         )}
         {conditions.length > 0 && (

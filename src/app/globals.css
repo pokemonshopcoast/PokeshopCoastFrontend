@@ -1952,6 +1952,10 @@ body {
   pointer-events: auto;
   transform: translate(0, -50%);
 }
+/* Se corre rápido para no tapar el pie ni un botón. */
+.social-rail.is-dodging {
+  transition: transform 0.25s ease, opacity 0.2s ease;
+}
 .social-rail__close {
   display: flex;
   padding: 4px;

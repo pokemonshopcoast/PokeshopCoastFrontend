@@ -9,11 +9,11 @@ describe('firma en el HTML', () => {
     const first = document.childNodes[0].nodeType === Node.DOCUMENT_TYPE_NODE ? document.childNodes[1] : document.childNodes[0];
     expect(first.nodeType).toBe(Node.COMMENT_NODE);
     expect(first.data).toContain(SIGNATURE_ART);
-    expect(first.data).toContain('Ketson');
+    expect(first.data).toContain('Black Rabbit · https://blackrabbit.com.ar');
     expect(first.nextSibling).toBe(document.documentElement);
   });
 
   it('conserva las barras invertidas del arte (no se interpretan como escapes)', () => {
-    expect(SIGNATURE_ART).toContain(String.raw`\ \_\ \_\  \ \_____\ `);
+    expect(SIGNATURE_ART).toContain(String.raw`\ \_____\  \ \_____\ `);
   });
 });

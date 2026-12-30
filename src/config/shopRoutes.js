@@ -17,7 +17,7 @@ export const ALL_PRODUCTS = 'todo';
 export const CATEGORY_SLUGS = ['singles', 'slabs', 'sellados', 'accesorios', 'lotes'];
 /** Los filtros que no son categoría ni página: con cualquiera, la lista la arma el navegador. */
 export const BROWSER_FILTERS = [
-  'search', 'set', 'condition', 'rarity', 'sealed_type', 'certification_entity', 'language',
+  'search', 'set', 'condition', 'rarity', 'artist', 'sealed_type', 'certification_entity', 'language',
   'min_price', 'max_price', 'in_stock', 'has_discount', 'outlet', 'ordering',
 ];
 

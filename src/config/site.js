@@ -11,6 +11,10 @@ export const SITE = Object.freeze({
   locale: 'es_AR',
 });
 
+/** Año del copyright: 2027 y después el que corra en Argentina. Es el único lugar donde se define. */
+export const copyrightYear = (now = new Date()) =>
+  Math.max(2027, Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Argentina/Buenos_Aires', year: 'numeric' }).format(now)));
+
 export const CONTACT = Object.freeze({
   email: env.contactEmail,
   whatsappPhone: env.whatsappPhone,

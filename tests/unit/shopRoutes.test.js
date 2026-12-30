@@ -26,6 +26,7 @@ describe('/tienda?… se traduce a páginas guardadas', () => {
     ['/tienda?category=accesorios&search=carpeta', '/tienda/c/filtros'],
     ['/tienda?ordering=-created_at', '/tienda/c/filtros'],
     ['/tienda?set=fossil-en&page=2', '/tienda/c/filtros'],
+    ['/tienda?category=singles&artist=ken-sugimori', '/tienda/c/filtros'],
     ['/tienda?search=', null],
     ['/tienda?utm_source=ig', null],
     ['/tienda/charizard?page=2', null],

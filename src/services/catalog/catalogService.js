@@ -1,5 +1,7 @@
 import { PAGE_SIZE, normalizeFilters } from '@/domain/catalog';
 
+const FACETS = ['sets', 'rarities', 'artists', 'conditions', 'languages', 'sealed_types'];
+
 /**
  * Casos de uso del catálogo. No sabe si habla con Django o con mocks: recibe
  * un repositorio con la interfaz de catalogRepository.http.js.
@@ -75,9 +77,9 @@ export function createCatalogService(repository, { pageSize = PAGE_SIZE } = {}) 
       const { page, ordering, ...filters } = normalizeFilters(rawFilters);
       try {
         const data = await repository.getFacets(filters);
-        return { sets: data?.sets || [], rarities: data?.rarities || [], conditions: data?.conditions || [], languages: data?.languages || [] };
+        return Object.fromEntries(FACETS.map((key) => [key, data?.[key] || []]));
       } catch {
-        return { sets: [], rarities: [], conditions: [], languages: [] };
+        return Object.fromEntries(FACETS.map((key) => [key, []]));
       }
     },
     getCategories: () => safeList(() => repository.getCategories()),
