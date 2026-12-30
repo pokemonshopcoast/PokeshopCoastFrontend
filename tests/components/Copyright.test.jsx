@@ -16,7 +16,7 @@ it('es 2027 hasta que pase ese año, y cambia a la medianoche de Argentina', () 
 
 it('el pie lo muestra', () => {
   vi.useFakeTimers({ now: new Date('2026-12-30T12:00:00Z') });
-  const { container } = render(<Footer />);
+  const { container } = render(<Footer year={2027} />);
   expect(container).toHaveTextContent('© 2027 PokeShop Coast. Todos los derechos reservados.');
 });
 

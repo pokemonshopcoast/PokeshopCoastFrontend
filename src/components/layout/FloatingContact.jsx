@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { buildWhatsappMessage, WHATSAPP_DISPLAY, whatsappUrl } from '@/config/whatsapp';
-import WhatsappIcon from './WhatsappIcon';
+import Sprite from '@/components/ui/Sprite';
 
 /**
  * Botón flotante de WhatsApp: solo el logo, sin adornos.
@@ -19,7 +19,7 @@ export default function FloatingContact() {
 
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp ${WHATSAPP_DISPLAY}`} className="wa-float">
-      <WhatsappIcon size={30} />
+      <Sprite name="whatsapp" className="h-[30px] w-[30px]" />
     </a>
   );
 }

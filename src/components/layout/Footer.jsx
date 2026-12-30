@@ -1,5 +1,6 @@
+'use client';
 import Link from '@/components/ui/Link';
-import { CONTACT, SITE, copyrightYear } from '@/config/site';
+import { CONTACT, SITE } from '@/config/site';
 import { CATEGORIES } from '@/domain/catalog';
 import BrandLogo from './BrandLogo';
 import CopyrightYear from './CopyrightYear';
@@ -49,7 +50,12 @@ const breakAtSign = (label) => {
   return domain ? <>{name}<wbr />@{domain}</> : label;
 };
 
-export default function Footer() {
+/**
+ * Del navegador a propósito: así el pie viaja una sola vez en cada página guardada (el HTML).
+ * Armado solo en el servidor iba dos veces más, en los datos de React. El año sigue viniendo de
+ * CopyrightYear, así una página guardada en diciembre no queda con el año viejo.
+ */
+export default function Footer({ year }) {
   return (
     <footer className="mt-24 border-t border-coast-line bg-coast-cream-deep">
       <div className="container-site grid grid-cols-2 gap-10 pb-10 pt-16 lg:grid-cols-6">
@@ -86,7 +92,7 @@ export default function Footer() {
         ))}
       </div>
       <div className="container-site flex flex-col items-center justify-between gap-2 border-t border-coast-line pb-3 pt-6 text-center text-[11px] text-coast-mist md:flex-row md:pr-24 md:text-left">
-        <p>© <CopyrightYear initial={copyrightYear()} /> {SITE.name}. Todos los derechos reservados.</p>
+        <p>© <CopyrightYear initial={year} /> {SITE.name}. Todos los derechos reservados.</p>
         <p>Pokémon y sus marcas son propiedad de sus respectivos dueños. Tienda independiente.</p>
       </div>
       {/* En celular deja abajo el lugar de los botones flotantes. */}

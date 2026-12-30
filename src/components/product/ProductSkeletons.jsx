@@ -1,7 +1,9 @@
+'use client';
 /**
  * Esqueletos del catálogo. Usan las MISMAS clases que los componentes reales
  * (.product-item, .stage--card, .product-grid, .rail-item…), así ocupan
  * exactamente el mismo lugar y cuando llegan los productos nada se mueve.
+ * Del navegador: en la portada guardada va una referencia y no el dibujo entero.
  */
 import { LoadingRegion, Skeleton, SkeletonText } from '@/components/ui/Skeleton';
 

@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import Footer from '@/components/layout/Footer';
 
 it('el pie cierra con la firma del estudio, en otra pestaña', () => {
-  render(<Footer />);
+  render(<Footer year={2027} />);
   const links = screen.getAllByRole('link');
   const signature = screen.getByRole('link', { name: 'Powered by Black Rabbit' });
   expect(links.at(-1)).toBe(signature);
