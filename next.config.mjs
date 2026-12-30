@@ -32,6 +32,9 @@ function joinFiles(cacheGroups) {
   cacheGroups.styles = { name: 'estilos', type: 'css/mini-extract', chunks: 'all', priority: 50, enforce: true };
 }
 
+const VERCEL_HOST = 'pokeshop-coast-frontend\\.vercel\\.app';
+const SITE_URL = 'https://www.pokeshopcoast.com.ar';
+
 /** Datos de prueba: la tienda publicada no los usa, así que no van en su código. */
 const MOCKS = 'src/services/mockRepositories.js';
 
@@ -76,6 +79,10 @@ const nextConfig = {
     const backendUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1').replace('/api/v1', '');
     return [
       { source: '/admin', destination: `${backendUrl}/admin/`, permanent: false },
+      // La dirección de Vercel es la misma tienda con otro nombre: cada visita guarda y gasta otra
+      // copia. Solo esa dirección exacta: los previews tienen otra. /api/ sigue igual, porque el
+      // aviso del backend (/api/revalidar) no sigue redirecciones.
+      { source: '/:path((?!api/|_next/).*)', has: [{ type: 'host', value: VERCEL_HOST }], destination: `${SITE_URL}/:path`, permanent: true },
       // Nombres que piden solos los iPhone y algunos navegadores: daban 404.
       { source: '/:icon(apple-touch-icon-precomposed.png|apple-touch-icon-\\d+x\\d+.png|apple-touch-icon-\\d+x\\d+-precomposed.png)', destination: '/apple-touch-icon.png', permanent: true },
       { source: '/favicon.png', destination: '/favicon-96x96.png', permanent: true },
