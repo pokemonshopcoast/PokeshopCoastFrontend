@@ -65,9 +65,9 @@ describe('asistente: modelo de la conversación', () => {
 
   it('de contexto manda lo último que se dijo y los productos en pantalla, sin precios', () => {
     const products = [{ name: 'Pikachu', href: '/tienda/pikachu-025', price: 1 }, { name: 'Otro', href: '/tienda/otro?x=1', price: 1 }];
-    const messages = [GREETING, ...Array.from({ length: 9 }, (_, i) => userMessage(`m${i}`)), toBotMessage({ text: 'Mirá', products }), errorMessage('other')];
+    const messages = [GREETING, ...Array.from({ length: 15 }, (_, i) => userMessage(`m${i}`)), toBotMessage({ text: 'Mirá', products }), errorMessage('other')];
     const { history, seen } = contextOf(messages);
-    expect(history).toHaveLength(6);
+    expect(history).toHaveLength(12);
     expect(history.at(-1)).toEqual({ role: 'bot', text: 'Mirá' });
     expect(seen).toEqual(['pikachu-025']);
   });

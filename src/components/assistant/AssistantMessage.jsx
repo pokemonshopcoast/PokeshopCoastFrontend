@@ -7,7 +7,7 @@ import { formatPrice } from '@/domain/money';
 import AnswerText from './AnswerText';
 
 function ProductCard({ product }) {
-  const { name, href, image, badge, price, discount } = product;
+  const { name, href, image, badge, price, discount, over_budget: overBudget } = product;
   // "Charizard ex - 199/165 — SV: Scarlet & Violet 151": el set va abajo, más chico.
   const [title, set] = name.split(' — ');
   return (
@@ -21,6 +21,7 @@ function ProductCard({ product }) {
           {discount > 0 && <small>-{discount}%</small>}
           {badge && <em>{badge}</em>}
         </span>
+        {overBudget && <span className="assistant__pover">Se pasa de tu presupuesto</span>}
       </span>
       <ArrowRight className="assistant__parrow" size={16} aria-hidden="true" />
     </Link>

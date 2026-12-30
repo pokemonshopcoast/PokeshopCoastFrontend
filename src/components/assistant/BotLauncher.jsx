@@ -1,6 +1,7 @@
 'use client';
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { X } from 'lucide-react';
 import Sprite from '@/components/ui/Sprite';
 
 /**
@@ -8,6 +9,7 @@ import Sprite from '@/components/ui/Sprite';
  * con corte seco y un mini salto (un fundido mostraba dos poses encimadas).
  * Las poses salen de una sola imagen (sprites.css): un pedido en vez de cinco.
  * Compu: con el mouse encima saluda y ofrece ayuda (CSS).
+ * Con el chat abierto el bicho está en el encabezado: acá queda una X, en el mismo lugar.
  * Clic o toque: abre/cierra el chat. El chat se descarga recién la primera vez
  * que se abre, así no pesa en la carga de la tienda.
  */
@@ -73,10 +75,15 @@ export default function BotLauncher() {
             setOpen((v) => !v);
           }}
         >
-          {POSES.map((pose) => (
-            <Sprite key={pose} name="bicho" className={`sprite--bicho-${pose} bot-float__pose${pose === current ? ' is-on' : ''}`} />
-          ))}
-          <Sprite name="bicho" className="sprite--bicho-hola bot-float__pose bot-float__wave" />
+          <span className="bot-float__bicho">
+            {POSES.map((pose) => (
+              <Sprite key={pose} name="bicho" className={`sprite--bicho-${pose} bot-float__pose${pose === current ? ' is-on' : ''}`} />
+            ))}
+            <Sprite name="bicho" className="sprite--bicho-hola bot-float__pose bot-float__wave" />
+          </span>
+          <span className="bot-float__x">
+            <X size={28} aria-hidden="true" />
+          </span>
         </button>
       </div>
     </>

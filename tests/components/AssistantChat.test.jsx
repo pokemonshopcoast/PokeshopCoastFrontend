@@ -71,6 +71,20 @@ describe('chat del asistente', () => {
     expect(chat.mock.calls.map(([body]) => [body.message, body.history])).toEqual([['charizard', []], ['charizard', []]]);
   });
 
+  it('avisa en la tarjeta lo que se pasa del presupuesto, y manda lo ya pedido', async () => {
+    const [product] = reply.products;
+    chat.mockResolvedValue(answer({ products: [{ ...product, over_budget: true }, { ...product, name: 'Otra', href: '/tienda/otra' }], chips: ['Slabs PSA hasta $30.000'] }));
+    open();
+    await type('PSA 8');
+    await screen.findByRole('link', { name: /Otra/ });
+    await type('30k');
+    await waitFor(() => expect(chat).toHaveBeenCalledTimes(2));
+    expect(chat.mock.calls[1][0].history[0]).toEqual({ role: 'user', text: 'PSA 8' });
+    await waitFor(() => expect(screen.getAllByText('Se pasa de tu presupuesto')).toHaveLength(2));
+    expect(screen.getAllByRole('link', { name: /Otra/ })[0]).not.toHaveTextContent('presupuesto');
+    expect(await screen.findByRole('button', { name: 'Slabs PSA hasta $30.000' })).toBeInTheDocument();
+  });
+
   it('muchos mensajes seguidos (429): lo explica', async () => {
     chat.mockRejectedValue(Object.assign(new Error('x'), { status: 429 }));
     open();
