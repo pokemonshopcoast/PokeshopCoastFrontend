@@ -545,6 +545,13 @@
   font-weight: 700;
   color: theme('colors.coast.red-dark');
 }
+/* Más caro que lo que dijo que quiere gastar: se avisa en la tarjeta, no solo en el texto. */
+.assistant__pover {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: theme('colors.coast.red-dark');
+}
 .assistant__parrow {
   flex: none;
   color: theme('colors.coast.mist');

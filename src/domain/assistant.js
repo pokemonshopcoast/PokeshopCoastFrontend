@@ -13,8 +13,8 @@ const STORAGE_KEY = 'psc-assistant-v3';
 const PAUSE_KEY = 'psc-assistant-pause';
 const MAX_STORED = 30;
 const MAX_ANSWER = 1200;
-// Lo que se le manda de contexto a la IA (mismos topes que el backend).
-const HISTORY_TURNS = 6;
+// Lo hablado antes, para que el backend arme el pedido completo (mismos topes que él).
+const HISTORY_TURNS = 12;
 const SEEN_PRODUCTS = 4;
 
 export const GREETING = Object.freeze({
@@ -72,6 +72,7 @@ export function toBotMessage(reply = {}) {
       image: safeImage(p?.image),
       badge: text(p?.badge, 20),
       discount: Number.isFinite(p?.discount) ? p.discount : 0,
+      over_budget: p?.over_budget === true,
     }))
     .filter((p) => p.name && p.href && p.href.startsWith('/'))
     .slice(0, 4);
@@ -79,7 +80,7 @@ export function toBotMessage(reply = {}) {
     .map((a) => ({ label: text(a?.label, 40), url: safeHref(a?.url), kind: a?.kind === 'whatsapp' ? 'whatsapp' : 'link' }))
     .filter((a) => a.label && a.url)
     .slice(0, 3);
-  const chips = (Array.isArray(reply.chips) ? reply.chips : []).map((c) => text(c, 30)).filter(Boolean).slice(0, 6);
+  const chips = (Array.isArray(reply.chips) ? reply.chips : []).map((c) => text(c, 40)).filter(Boolean).slice(0, 6);
   return { id: nextId(), role: 'bot', text: text(reply.text, MAX_ANSWER) || 'No pudimos responder eso. Probá escribirlo de otra forma.', products, related: Boolean(reply.related), actions, chips };
 }
 
