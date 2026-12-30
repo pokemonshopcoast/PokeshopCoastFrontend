@@ -163,11 +163,57 @@
     width: calc(100% + 30px);
   }
 }
-/* Vault y checkout: los montos llegan al borde. Con lugar de sobra, la columna queda
-   libre; en el celular, al final de la página se puede subir todo por encima. */
+/* Vault y checkout: los montos y las casillas llegan al borde y no se pueden tapar. Con
+   lugar de sobra se les deja libre la columna; en el celular van a una franja propia. */
 @media (min-width: 750px) {
   .container-site:has(.vault-page, .checkout-form) {
     padding-right: max(var(--outer), calc(var(--float-column) - max(0px, (100vw - 1400px) / 2)));
+  }
+}
+
+/* La franja: los dos botones uno al lado del otro, siempre fijos, y la página termina arriba.
+   En el checkout es la misma barra del total y «Pagar». */
+@media (max-width: 749px) {
+  :root:has(.vault-page, .checkout-form) {
+    --float-dock: 72px;
+    --float-floor: calc(10px + env(safe-area-inset-bottom));
+    --float-bot: 64px;
+    --float-column: calc(144px + env(safe-area-inset-right));
+  }
+  body:has(.vault-page, .checkout-form) {
+    padding-bottom: calc(var(--float-dock) + env(safe-area-inset-bottom));
+  }
+  body:has(.vault-page)::after {
+    content: '¿Dudas con tus cartas?';
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 40;
+    display: flex;
+    height: calc(var(--float-dock) + env(safe-area-inset-bottom));
+    align-items: center;
+    padding: 0 var(--float-column) env(safe-area-inset-bottom) var(--outer);
+    border-top: 1px solid theme('colors.uns.hairline');
+    background: #fff;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  body:has(.vault-page, .checkout-form) .bot-float {
+    right: calc(var(--float-right) + var(--float-wa) + 8px);
+    bottom: var(--float-floor);
+  }
+  .checkout-paybar {
+    min-height: calc(var(--float-dock) + env(safe-area-inset-bottom));
+  }
+  .vault-page .vault-bar {
+    bottom: calc(var(--float-dock) + 8px + env(safe-area-inset-bottom));
+    margin-right: 0;
+  }
+  body:has(.vault-page, .checkout-form) .cookie-banner {
+    right: 12px;
+    bottom: calc(var(--float-dock) + 8px + env(safe-area-inset-bottom));
+  }
+  body:has(.cookie-banner) .vault-page .vault-bar {
+    bottom: calc(var(--float-dock) + 150px + env(safe-area-inset-bottom));
   }
 }
 
