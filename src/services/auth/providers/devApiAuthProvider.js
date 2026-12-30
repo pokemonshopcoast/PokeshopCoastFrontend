@@ -53,7 +53,9 @@ export function createDevApiAuthProvider(http) {
       try {
         data = await http.post('/customers/dev-login/', { username, password });
       } catch (error) {
-        throw authError('invalid_credentials', error?.message || 'Usuario o contraseña incorrectos.');
+        // Solo un rechazo es «contraseña incorrecta»: el límite de intentos o un corte dicen lo suyo.
+        if (![400, 401, 403].includes(error?.status)) throw error;
+        throw authError('invalid_credentials', error.message);
       }
       session = {
         accessToken: data.access_token,

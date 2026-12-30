@@ -89,7 +89,7 @@ function SearchableOptions({ options, selected, onToggle, noun }) {
 const SET_NOUN = { one: 'expansión', many: 'expansiones', none: 'No hay stock de esa expansión.', all: 'Ver las' };
 const ARTIST_NOUN = { one: 'artista', many: 'artistas', none: 'No hay stock de ese artista.', all: 'Ver los' };
 
-/** Botón con menú desplegable (en mobile ocupa todo el ancho). */
+/** Botón con menú desplegable (en el celular ocupa el ancho, menos la columna de los botones flotantes). */
 function Dropdown({ label, count, children }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -119,7 +119,7 @@ function Dropdown({ label, count, children }) {
         <ChevronDown size={14} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <div className="absolute left-4 right-4 z-30 mt-2 border border-black bg-white p-3 shadow-xl sm:left-0 sm:right-auto sm:w-80">
+        <div className="absolute left-0 right-[calc(var(--float-column)-var(--outer))] z-30 mt-2 border border-black bg-white p-3 shadow-xl sm:left-0 sm:right-auto sm:w-80">
           {children}
         </div>
       )}

@@ -43,6 +43,12 @@ const ALL_COLUMNS = [
 // Modo presentación: solo "Seguinos" (las otras columnas llevan a secciones ocultas).
 const COLUMNS = PRESENTATION_MODE ? ALL_COLUMNS.filter((col) => col.title === 'Seguinos') : ALL_COLUMNS;
 
+/** Si el mail no entra en un renglón, corta en la arroba. */
+const breakAtSign = (label) => {
+  const [name, domain] = label.split('@');
+  return domain ? <>{name}<wbr />@{domain}</> : label;
+};
+
 export default function Footer() {
   return (
     <footer className="mt-24 border-t border-coast-line bg-coast-cream-deep">
@@ -65,8 +71,8 @@ export default function Footer() {
                       {link.label}
                     </Link>
                   ) : link.external ? (
-                    <a href={link.href} target="_blank" rel="noopener noreferrer" className="break-all text-[13px] text-coast-gray hover:text-coast-ink">
-                      {link.label}
+                    <a href={link.href} target="_blank" rel="noopener noreferrer" className="break-words text-[13px] text-coast-gray hover:text-coast-ink">
+                      {breakAtSign(link.label)}
                     </a>
                   ) : (
                     <Link href={link.href} className="text-[13px] text-coast-gray hover:text-coast-ink">

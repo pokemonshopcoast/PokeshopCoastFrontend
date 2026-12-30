@@ -4,6 +4,8 @@ import { createPasswordRecoveryService, RECOVERY_SENT_MESSAGE } from '@/services
 import { createMockAuthProvider } from '@/services/auth/providers/mockAuthProvider';
 import { createDisabledAuthProvider } from '@/services/auth/providers/disabledAuthProvider';
 import { toAuthError } from '@/services/auth/authErrors';
+import { createDevApiAuthProvider } from '@/services/auth/providers/devApiAuthProvider';
+import { ApiError, NETWORK_MESSAGE } from '@/services/http/ApiError';
 
 const origin = () => 'https://pokeshopcoast.com';
 const setup = () => {
@@ -35,6 +37,15 @@ describe('authService (facade)', () => {
     await expect(auth.signInWithPassword({ email: 'demo@pokeshopcoast.com', password: 'mal' })).rejects.toThrow(
       'El email o la contraseña no son correctos.'
     );
+  });
+
+  it('ingreso de prueba: el límite de intentos y los cortes dicen lo suyo, no «contraseña incorrecta»', async () => {
+    const fails = (error) => createAuthService(createDevApiAuthProvider({ post: async () => { throw error; } }), { origin })
+      .signInWithPassword({ email: 'tomi', password: 'tomi' });
+    const limit = 'Hiciste demasiados intentos seguidos. Esperá un rato.';
+    await expect(fails(ApiError.fromResponse(429, { detail: limit }))).rejects.toThrow(limit);
+    await expect(fails(new ApiError(NETWORK_MESSAGE))).rejects.toThrow(NETWORK_MESSAGE);
+    await expect(fails(ApiError.fromResponse(400, { detail: 'x' }))).rejects.toThrow('El email o la contraseña no son correctos.');
   });
 
   it('login correcto deja token disponible para el backend', async () => {

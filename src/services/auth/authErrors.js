@@ -1,3 +1,5 @@
+import { ApiError } from '@/services/http/ApiError';
+
 /**
  * Traduce errores del proveedor de identidad (Supabase) a castellano de cliente.
  * Se matchea por `code` primero (estable) y por texto como respaldo.
@@ -36,6 +38,8 @@ export class AuthError extends Error {
 
 export function toAuthError(error, fallback = 'No pudimos completar la operación. Volvé a intentar.') {
   if (error instanceof AuthError) return error;
+  // Lo que contesta nuestro backend ya viene escrito para el cliente (por ejemplo, el límite de intentos).
+  if (error instanceof ApiError) return new AuthError(error.message, { cause: error });
   const code = error?.code || '';
   if (BY_CODE[code]) return new AuthError(BY_CODE[code], { code, cause: error });
   const text = String(error?.message || '');

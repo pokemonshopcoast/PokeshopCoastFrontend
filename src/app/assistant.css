@@ -217,6 +217,24 @@
   }
 }
 
+/* Celulares angostos: el total y «Confirmar» entran enteros al lado de los botones. */
+@media (max-width: 389px) {
+  .checkout-paybar {
+    gap: 8px;
+  }
+  .checkout-paybar button {
+    padding-inline: 4px !important;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+  }
+  .checkout-paybar button svg {
+    display: none;
+  }
+  .checkout-paybar p:last-child {
+    font-size: 15px;
+  }
+}
+
 /* ---------- Panel ---------- */
 .assistant {
   --bubble: 18px;
