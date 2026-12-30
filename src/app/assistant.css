@@ -580,8 +580,10 @@
   transition: background-color 0.15s ease;
 }
 .assistant__actions a.is-wa {
-  background: #25d366;
-  color: #10301c; /* blanco sobre este verde no se lee */
+  background: #138540; /* más oscuro que el de la marca: el texto y el logo van en blanco y se tienen que leer */
+}
+.assistant__actions a.is-wa:active {
+  background: #0f7339;
 }
 .assistant__chips button {
   min-height: 40px;
@@ -712,6 +714,9 @@
   }
   .assistant__chips button:hover {
     background: #fff;
+  }
+  .assistant__actions a.is-wa:hover {
+    background: #0f7339;
   }
   .assistant__actions a:not(.is-wa):hover,
   .assistant__retry:hover {
