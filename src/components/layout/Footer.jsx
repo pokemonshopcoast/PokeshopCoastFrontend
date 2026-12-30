@@ -79,7 +79,7 @@ export default function Footer() {
           </div>
         ))}
       </div>
-      <div className="container-site flex flex-col items-center justify-between gap-2 border-t border-coast-line pb-3 pt-6 text-center text-[11px] text-coast-mist md:flex-row md:text-left">
+      <div className="container-site flex flex-col items-center justify-between gap-2 border-t border-coast-line pb-3 pt-6 text-center text-[11px] text-coast-mist md:flex-row md:pr-24 md:text-left">
         <p>© <CopyrightYear initial={copyrightYear()} /> {SITE.name}. Todos los derechos reservados.</p>
         <p>Pokémon y sus marcas son propiedad de sus respectivos dueños. Tienda independiente.</p>
       </div>

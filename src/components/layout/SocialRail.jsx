@@ -1,8 +1,9 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { X } from 'lucide-react';
 import { CONTACT } from '@/config/site';
+import { useClearance } from '@/hooks/useClearance';
 import WhatsappIcon from './WhatsappIcon';
 import { InstagramIcon, TiktokIcon } from './SocialIcons';
 
@@ -43,6 +44,8 @@ const rememberDismiss = () => {
  * escalonado (--i = orden en la cascada).
  * Igual en mobile y PC: "Seguinos" en vertical + Instagram (destacado),
  * TikTok y WhatsApp.
+ * Si va a tapar el pie o un botón se corre al borde y vuelve cuando hay lugar
+ * (hooks/useClearance.js). En el pie las redes están en la columna «Seguinos».
  */
 export default function SocialRail() {
   const [state, setState] = useState('hidden'); // hidden | visible | closed
@@ -55,6 +58,9 @@ export default function SocialRail() {
     return () => clearTimeout(timer);
   }, []);
 
+  const ref = useRef(null);
+  const clear = useClearance(ref, state === 'visible');
+
   const [removed, setRemoved] = useState(false);
   const close = () => {
     rememberDismiss();
@@ -63,10 +69,11 @@ export default function SocialRail() {
   };
 
   if (removed) return null;
-  const visible = state === 'visible';
+  const visible = state === 'visible' && clear;
+  const dodging = state === 'visible' && !clear;
 
   return (
-    <aside className={`social-rail ${visible ? 'is-visible' : ''} ${inAccount ? 'max-lg:hidden' : ''}`} aria-label="Seguinos en redes" aria-hidden={!visible}>
+    <aside ref={ref} className={`social-rail ${visible ? 'is-visible' : ''} ${dodging ? 'is-dodging' : ''} ${inAccount ? 'max-lg:hidden' : ''}`} aria-label="Seguinos en redes" aria-hidden={!visible}>
       <button type="button" onClick={close} className="social-rail__close social-rail__item" style={{ '--i': 0 }} aria-label="Cerrar redes" tabIndex={visible ? 0 : -1}>
         <X size={13} strokeWidth={2.4} />
       </button>
