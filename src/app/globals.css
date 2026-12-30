@@ -3815,6 +3815,33 @@ html.has-buy-bar .cookie-banner { bottom: calc(84px + env(safe-area-inset-bottom
 @media (max-width: 639px) {
   .transfer-step { margin: auto 0 0; width: 100vw; max-width: 100vw; max-height: 94dvh; }
 }
+/* Pagar claims: una columna por cuenta (hasta 3); en celular, una abajo de la otra. */
+.pay-body { min-height: 0; padding: 20px 20px 0; overflow-y: auto; }
+.pay-columns { display: grid; gap: 28px; margin-top: 16px; }
+.pay-column { display: flex; min-width: 0; flex-direction: column; }
+.pay-column.is-sent { align-items: center; justify-content: center; padding: 28px 16px; border: 1px solid #6ee7b7; background: #ecfdf5; text-align: center; }
+.pay-notice { margin-top: 12px; padding: 12px 14px; background: theme('colors.coast.cream'); font-size: 14px; line-height: 1.45; }
+.pay-step { margin-bottom: 10px; font-family: theme('fontFamily.heading'); font-size: 20px; font-weight: 700; line-height: 1.1; }
+.pay-send { position: sticky; bottom: 0; z-index: 1; margin: 20px -20px 0; padding: 14px 20px; border-top: 1px solid theme('colors.coast.line'); background: #fff; }
+.pay-leaving { display: flex; flex-shrink: 0; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 20px; background: #fef3c7; color: #78350f; font-size: 14px; line-height: 1.4; }
+.pay-leaving > span { display: flex; gap: 8px; }
+.is-split .pay-body { padding-bottom: 20px; }
+.is-split .pay-send { position: static; margin: auto 0 0; padding: 16px 0 0; border: 0; }
+@media (max-width: 767px) { .is-split .pay-column + .pay-column { padding-top: 24px; border-top: 2px solid theme('colors.coast.ink'); } .is-split .pay-column.is-sent + .pay-column, .is-split .pay-column + .pay-column.is-sent { border-top-width: 1px; } }
+@media (min-width: 640px) { .pay-body { padding: 24px 28px 0; } .pay-send { margin-inline: -28px; padding-inline: 28px; } .pay-leaving { padding-inline: 28px; } }
+@media (min-width: 768px) {
+  .transfer-step.is-2 { width: min(920px, 100vw - 32px); }
+  .transfer-step.is-3 { width: min(1240px, 100vw - 32px); }
+  .is-split .pay-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
+  /* Los renglones se comparten: el total, los datos y el botón quedan a la misma altura en todas las columnas. */
+  .is-split .pay-column { display: grid; grid-row: span 6; grid-template-rows: subgrid; align-content: start; }
+  .is-split .pay-column.is-sent { display: flex; align-self: start; }
+  .is-split .pay-column > ul { align-self: start; }
+  .is-3 .pay-column:nth-child(3) { padding-top: 28px; }
+}
+@media (min-width: 1100px) { .is-3 .pay-columns { grid-template-columns: repeat(3, minmax(0, 1fr)); } .is-3 .pay-column:nth-child(3) { padding-top: 0; } }
+@media (max-height: 500px) { .pay-send { position: static; } }
+
 .transfer-drop {
   display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; cursor: pointer;
   padding: 28px 16px; border: 2px dashed #d6d3d1; background: #fafaf9; transition: border-color .15s, background .15s;
@@ -4096,6 +4123,16 @@ label.claim-row__check { cursor: pointer; }
 .claim-row__arrow { grid-area: 1 / 3 / span 2; }
 .claim-row__amount { font-family: theme('fontFamily.heading'); font-size: 19px; font-weight: 700; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .claim-row__arrow { color: theme('colors.coast.mist'); transition: transform .3s var(--ease-soft); }
+.claim-row__alert { margin: 0 14px 14px 48px; padding: 10px 12px; border-radius: 8px; background: theme('colors.coast.red-soft'); color: theme('colors.coast.red-dark'); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+/* Comprobantes mandados: en celular el estado y el monto bajan al segundo renglón. */
+.receipt-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 14px; padding: 14px; }
+.receipt-row__amount { font-family: theme('fontFamily.heading'); font-size: 18px; font-weight: 700; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.receipt-row__status { grid-area: 2 / 1; }
+.receipt-row > button { justify-self: end; }
+@media (min-width: 640px) {
+  .receipt-row { grid-template-columns: minmax(0, 1fr) 124px 112px auto; gap: 16px; padding: 14px 20px; }
+  .receipt-row__status { grid-area: auto; }
+}
 .claim-row:focus-visible { outline: 2px solid theme('colors.coast.ink'); outline-offset: -2px; }
 @media (min-width: 640px) {
   .claim-row { grid-template-columns: 72px minmax(0, 1fr) 124px 112px 18px; gap: 16px; padding-right: 20px; }

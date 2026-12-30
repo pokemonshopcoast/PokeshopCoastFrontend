@@ -38,8 +38,8 @@ function Checkbox({ checked, some = false, onChange, label }) {
   );
 }
 
-/** `check`: { checked, some, onChange }. Sin casilla: ya mandó el comprobante, o ya va en un pedido (`sent`). */
-export function ClaimRow({ date, cards, note, status, amount, check, sent = false, children }) {
+/** `payTo`: a qué cuenta se paga. `alert`: algo para resolver, siempre a la vista. `check`: { checked, some, onChange }. Sin casilla: ya mandó el comprobante, o ya va en un pedido (`sent`). */
+export function ClaimRow({ date, cards, note, payTo, alert, status, amount, check, sent = false, children }) {
   const [open, setOpen] = useState(false);
   const Icon = sent ? Package : Clock;
   const title = `Claim del ${shortDate(date)}`;
@@ -56,12 +56,14 @@ export function ClaimRow({ date, cards, note, status, amount, check, sent = fals
           <span className="claim-row__title">
             <span className="block text-[15px] font-bold">{title}</span>
             <span className="block text-[13px] leading-snug text-uns-muted">{countCards(cards.length)}{note && ` · ${note}`}</span>
+            {payTo && <span className="block break-words text-[13px] leading-snug text-uns-muted">Transferí a <b className="font-semibold text-coast-ink">{payTo}</b></span>}
           </span>
           <span className="claim-row__status">{status}</span>
           <span className="claim-row__amount">{amount}</span>
           <ChevronDown size={18} className={`claim-row__arrow ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
         </button>
       </div>
+      {alert && <p className="claim-row__alert">{alert}</p>}
       {open && <div className="border-t border-uns-hairline bg-uns-bg p-4 sm:p-5">{children}</div>}
     </li>
   );
