@@ -7,9 +7,9 @@
  * ("/tienda/...") o a WhatsApp; cualquier otra URL se descarta. La
  * conversación vive en sessionStorage (se borra al cerrar la pestaña).
  *
- * `private`: mensajes sobre quién es o sus claims (nombre, últimos 4 del celu, lo que
- * debe). Quedan solo en memoria: no se guardan ni se mandan con la charla, así que
- * tampoco llegan a la IA. Al cambiar de cuenta se borran (useAssistant).
+ * `private`: mensajes sobre sus claims. Quedan solo en memoria: no se guardan ni se
+ * mandan con la charla, así que tampoco llegan a la IA. Al cambiar de cuenta se
+ * borran (useAssistant).
  */
 import { LOT_STATUS } from './vault';
 
@@ -17,6 +17,7 @@ import { LOT_STATUS } from './vault';
 export const ASSISTANT_MAX_LENGTH = 300;
 const STORAGE_KEY = 'psc-assistant-v3';
 const PAUSE_KEY = 'psc-assistant-pause';
+const LOGIN_PATH = '/cuenta/ingresar';
 const MAX_STORED = 30;
 const MAX_ANSWER = 1200;
 // Lo hablado antes, para que el backend arme el pedido completo (mismos topes que él).
@@ -198,11 +199,8 @@ export function parseAnswer(value) {
     });
 }
 
-/** En qué quedó «¿tengo claims?»: lo que ya dijo mientras falta algo. null = no se le está pidiendo nada. */
-export function claimsStep(step) {
-  if (!step || typeof step !== 'object') return null;
-  return { name: text(step.name, 60), number: /^\d{4}$/.test(step.number) ? step.number : '' };
-}
+/** Para ingresar desde el chat y volver a la misma página. El resto de los links quedan como vienen. */
+export const withReturn = (url, here) => (url === LOGIN_PATH && here && !here.startsWith(LOGIN_PATH) ? `${url}?next=${encodeURIComponent(here)}` : url);
 
 export function loadConversation(storage = globalThis.sessionStorage) {
   try {

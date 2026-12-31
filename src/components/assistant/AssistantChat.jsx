@@ -43,7 +43,7 @@ function Thinking({ state }) {
  * volver a abrirlo está la respuesta. La charla en sí vive en useAssistant.
  */
 export default function AssistantChat({ open, onClose, userId = null }) {
-  const { messages, busy, pause, step, send, retry, answerLocally, stop, restart, settle } = useAssistant({ userId });
+  const { messages, busy, pause, send, retry, answerLocally, stop, restart, settle } = useAssistant({ userId });
   const [draft, setDraft] = useState('');
   const [visible, setVisible] = useState(open);
   const panelRef = useRef(null);
@@ -223,7 +223,7 @@ export default function AssistantChat({ open, onClose, userId = null }) {
             }}
             rows={1}
             maxLength={ASSISTANT_MAX_LENGTH}
-            placeholder={step ? (step.name ? 'Ej: 3778' : 'Ej: tomi3778') : 'Escribí tu consulta'}
+            placeholder="Escribí tu consulta"
             aria-label="Escribí tu consulta"
             autoComplete="off"
             enterKeyHint="send"
@@ -241,9 +241,7 @@ export default function AssistantChat({ open, onClose, userId = null }) {
         <p className="assistant__hint">
           {draft.length >= ASSISTANT_MAX_LENGTH - 40
             ? `${draft.length} de ${ASSISTANT_MAX_LENGTH} caracteres`
-            : step
-              ? 'Solo para buscar tus claims: no se guarda ni pasa por la IA.'
-              : 'Contesta con IA: puede equivocarse. No pases datos personales.'}
+            : 'Contesta con IA: puede equivocarse. No pases datos personales.'}
         </p>
       </form>
     </section>

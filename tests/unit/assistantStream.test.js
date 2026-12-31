@@ -29,19 +29,17 @@ describe('asistente: respuesta de a poco', () => {
     const seen = [];
     const result = await repo.chat({ message: 'hola', history: [], seen: [] }, { onStatus: (s) => seen.push(s), onText: (t) => seen.push(t) });
     expect(seen).toEqual(['thinking', 'Envíos ']);
-    expect(result).toEqual({ reply: { text: 'Envíos sí' }, ai: null, private: false, step: null });
+    expect(result).toEqual({ reply: { text: 'Envíos sí' }, ai: null, private: false });
     expect(fetch.mock.calls[0][1].headers).not.toHaveProperty('X-Customer-Token');
-    expect(JSON.parse(fetch.mock.calls[0][1].body)).not.toHaveProperty('claims');
   });
 
-  it('con sesión manda el token, y el paso de los claims va y vuelve', async () => {
+  it('con sesión manda el token, para que muestre los claims de la cuenta', async () => {
     token = 'mi-sesion';
-    const { repo, fetch } = repository(respond([event({ type: 'done', reply: { text: 'ok' }, ai: null, private: true, step: { name: '', number: '3778' } })]));
-    const result = await repo.chat({ message: '3778', history: [], seen: [], claims: { name: '', number: '' } });
+    const { repo, fetch } = repository(respond([event({ type: 'done', reply: { text: 'ok' }, ai: null, private: true })]));
+    const result = await repo.chat({ message: 'debo algo?', history: [], seen: [] });
     token = null;
     expect(fetch.mock.calls[0][1].headers['X-Customer-Token']).toBe('mi-sesion');
-    expect(JSON.parse(fetch.mock.calls[0][1].body).claims).toEqual({ name: '', number: '' });
-    expect(result).toMatchObject({ private: true, step: { name: '', number: '3778' } });
+    expect(result.private).toBe(true);
   });
 
   it('una respuesta que se corta sin terminar es un error, no una respuesta vacía', async () => {
@@ -51,7 +49,7 @@ describe('asistente: respuesta de a poco', () => {
 
   it('con un backend sin la charla con IA usa el chat básico', async () => {
     const { repo, fetch } = repository(new Response('{}', { status: 404 }), new Response(JSON.stringify({ text: 'Básico' }), { status: 200 }));
-    expect(await repo.chat({ message: 'hola' })).toEqual({ reply: { text: 'Básico' }, ai: null, private: false, step: null });
+    expect(await repo.chat({ message: 'hola' })).toEqual({ reply: { text: 'Básico' }, ai: null, private: false });
     expect(fetch.mock.calls[1][0]).toBe('http://api/assistant/ask/');
   });
 

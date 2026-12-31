@@ -3,6 +3,7 @@
 import { ArrowRight, RotateCcw } from 'lucide-react';
 import WhatsappIcon from '@/components/layout/WhatsappIcon';
 import Link from '@/components/ui/Link';
+import { withReturn } from '@/domain/assistant';
 import { formatPrice } from '@/domain/money';
 import AnswerText from './AnswerText';
 import ClaimList from './ClaimList';
@@ -38,7 +39,8 @@ function ActionButton({ action }) {
       </a>
     );
   }
-  return <Link href={action.url}>{action.label}</Link>;
+  // La página de ahora, con sus filtros: se lee al dibujar el botón, siempre en el navegador.
+  return <Link href={withReturn(action.url, `${window.location.pathname}${window.location.search}`)}>{action.label}</Link>;
 }
 
 export default function AssistantMessage({ message, isLast, busy, onSettled, onRetry, onChip }) {
