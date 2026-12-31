@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { ArrowDown, ArrowUp, Gift, Layers, MessageSquarePlus, Search, Square, Truck, WalletCards, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ClipboardList, Gift, Layers, MessageSquarePlus, Search, Square, Truck, WalletCards, X } from 'lucide-react';
 import Sprite from '@/components/ui/Sprite';
 import { ASSISTANT_MAX_LENGTH, STARTERS } from '@/domain/assistant';
 import AssistantMessage from './AssistantMessage';
@@ -10,7 +10,7 @@ import { useAssistant } from './useAssistant';
 import { useChatScroll } from './useChatScroll';
 
 const CLOSE_MS = 170;
-const ICONS = { search: Search, layers: Layers, gift: Gift, truck: Truck, vault: WalletCards };
+const ICONS = { search: Search, layers: Layers, gift: Gift, truck: Truck, claims: ClipboardList, vault: WalletCards };
 const FULL_SCREEN = '(max-width: 749px), (max-height: 440px)'; // mismo corte que assistant.css
 const THINKING = { thinking: 'Pensando', searching: 'Buscando en la tienda' };
 const matches = (query) => window.matchMedia(query).matches;
@@ -42,8 +42,8 @@ function Thinking({ state }) {
  * desde BotLauncher) y queda montado: si se cierra a mitad de una respuesta, al
  * volver a abrirlo está la respuesta. La charla en sí vive en useAssistant.
  */
-export default function AssistantChat({ open, onClose }) {
-  const { messages, busy, pause, send, retry, answerLocally, stop, restart, settle } = useAssistant();
+export default function AssistantChat({ open, onClose, userId = null }) {
+  const { messages, busy, pause, send, retry, answerLocally, stop, restart, settle } = useAssistant({ userId });
   const [draft, setDraft] = useState('');
   const [visible, setVisible] = useState(open);
   const panelRef = useRef(null);

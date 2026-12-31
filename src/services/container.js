@@ -62,7 +62,7 @@ export function createServices({
         shipping: createHttpShippingRepository(http, { getCustomerToken }),
         vault: createHttpVaultRepository(http, { getCustomerToken }),
         seo: createHttpSeoRepository(http),
-        assistant: createHttpAssistantRepository(http),
+        assistant: createHttpAssistantRepository(http, { getCustomerToken }),
       };
 
   return Object.freeze({

@@ -28,8 +28,9 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  *
  * `busy`: null | 'thinking' | 'searching' | 'answering'
  * Mensaje `live`: se está escribiendo. `fresh`: acaba de llegar (aparece de a palabras).
+ * `userId`: al cambiar de cuenta se borra lo privado que haya en la charla.
  */
-export function useAssistant() {
+export function useAssistant({ userId = null } = {}) {
   const [messages, setMessages] = useState(loadConversation);
   const [busy, setBusy] = useState(null);
   const [pause, setPause] = useState(loadPause);
@@ -47,6 +48,24 @@ export function useAssistant() {
     const timer = setTimeout(() => setPause(null), Math.min(Math.max(0, pause.until - Date.now()), 2 ** 31 - 1));
     return () => clearTimeout(timer);
   }, [pause]);
+
+  // Entró, salió o cambió de cuenta: lo que se mostró de la anterior no queda a la vista de nadie.
+  const lastUser = useRef(userId);
+  useEffect(() => {
+    const before = lastUser.current;
+    if (before === userId) return;
+    lastUser.current = userId;
+    if (before && current.current) {
+      const controller = current.current;
+      current.current = null;
+      controller.abort(STOPPED);
+      setBusy(null);
+    }
+    setMessages((prev) => {
+      const rest = prev.filter((m) => !m.private);
+      return rest.length ? rest : [GREETING];
+    });
+  }, [userId]);
 
   const ask = useCallback(async (question, before) => {
     const controller = new AbortController();
@@ -74,11 +93,16 @@ export function useAssistant() {
       ready = true;
       if (written) show();
     });
-    const finish = (message) =>
-      setMessages((prev) => [...prev.filter((m) => m.id !== live.id), { ...message, id: live.id, fresh: true }]);
+    const finish = (message, asked = {}) =>
+      setMessages((prev) => {
+        const rest = prev.filter((m) => m.id !== live.id);
+        // La pregunta queda marcada igual que la respuesta.
+        if (rest.at(-1)?.role === 'user') rest[rest.length - 1] = { ...rest.at(-1), ...asked };
+        return [...rest, { ...message, id: live.id, fresh: true }];
+      });
 
     try {
-      const { reply, ai } = await getServices().assistant.chat(
+      const { reply, ai, private: isPrivate = false } = await getServices().assistant.chat(
         { message: question, ...contextOf(before) },
         {
           signal: controller.signal,
@@ -97,7 +121,7 @@ export function useAssistant() {
       );
       await minimum;
       if (current.current !== controller) return;
-      finish(toBotMessage(reply));
+      finish({ ...toBotMessage(reply), private: isPrivate }, { private: isPrivate });
       if (ai) setPause(ai.used ? null : pauseFrom(ai));
     } catch (error) {
       if (current.current !== controller) return;

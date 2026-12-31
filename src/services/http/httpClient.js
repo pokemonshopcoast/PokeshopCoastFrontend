@@ -62,14 +62,14 @@ export function createHttpClient({ baseUrl, getHeaders = () => ({}) }) {
 
   /**
    * POST que responde de a poco (text/event-stream): llama a `onEvent` con cada
-   * evento apenas llega. Va sin los headers de sesión: quien lo usa no los necesita.
+   * evento apenas llega. Los headers de sesión no van solos: si hacen falta, se pasan en `headers`.
    */
-  async function stream(path, body, { signal, onEvent }) {
+  async function stream(path, body, { signal, onEvent, headers = {} }) {
     let res;
     try {
       res = await globalThis.fetch(`${baseUrl}${path}`, {
         method: 'POST',
-        headers: { Accept: 'text/event-stream, application/json', 'Content-Type': 'application/json' },
+        headers: { Accept: 'text/event-stream, application/json', 'Content-Type': 'application/json', ...headers },
         body: JSON.stringify(body),
         signal,
       });

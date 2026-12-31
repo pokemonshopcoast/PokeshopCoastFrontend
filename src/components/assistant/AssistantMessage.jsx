@@ -3,8 +3,10 @@
 import { ArrowRight, RotateCcw } from 'lucide-react';
 import WhatsappIcon from '@/components/layout/WhatsappIcon';
 import Link from '@/components/ui/Link';
+import { withReturn } from '@/domain/assistant';
 import { formatPrice } from '@/domain/money';
 import AnswerText from './AnswerText';
+import ClaimList from './ClaimList';
 
 function ProductCard({ product }) {
   const { name, href, image, badge, price, discount, over_budget: overBudget } = product;
@@ -37,7 +39,8 @@ function ActionButton({ action }) {
       </a>
     );
   }
-  return <Link href={action.url}>{action.label}</Link>;
+  // La página de ahora, con sus filtros: se lee al dibujar el botón, siempre en el navegador.
+  return <Link href={withReturn(action.url, `${window.location.pathname}${window.location.search}`)}>{action.label}</Link>;
 }
 
 export default function AssistantMessage({ message, isLast, busy, onSettled, onRetry, onChip }) {
@@ -49,7 +52,7 @@ export default function AssistantMessage({ message, isLast, busy, onSettled, onR
       </div>
     );
   }
-  const { products = [], actions = [], chips = [] } = message;
+  const { products = [], actions = [], chips = [], claims = [] } = message;
   // Lo que acompaña a la respuesta entra cuando terminó de aparecer el texto.
   const ready = !message.live && !message.fresh;
   return (
@@ -67,6 +70,7 @@ export default function AssistantMessage({ message, isLast, busy, onSettled, onR
           ))}
         </ul>
       )}
+      {ready && claims.length > 0 && <ClaimList claims={claims} />}
       {ready && actions.length > 0 && (
         <div className="assistant__actions">
           {actions.map((a) => (

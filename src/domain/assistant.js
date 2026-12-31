@@ -6,11 +6,18 @@
  * Acá se normaliza y se BLINDA: solo se aceptan links a la propia tienda
  * ("/tienda/...") o a WhatsApp; cualquier otra URL se descarta. La
  * conversación vive en sessionStorage (se borra al cerrar la pestaña).
+ *
+ * `private`: mensajes sobre sus claims. Quedan solo en memoria: no se guardan ni se
+ * mandan con la charla, así que tampoco llegan a la IA. Al cambiar de cuenta se
+ * borran (useAssistant).
  */
+import { LOT_STATUS } from './vault';
+
 
 export const ASSISTANT_MAX_LENGTH = 300;
 const STORAGE_KEY = 'psc-assistant-v3';
 const PAUSE_KEY = 'psc-assistant-pause';
+const LOGIN_PATH = '/cuenta/ingresar';
 const MAX_STORED = 30;
 const MAX_ANSWER = 1200;
 // Lo hablado antes, para que el backend arme el pedido completo (mismos topes que él).
@@ -33,6 +40,7 @@ export const STARTERS = Object.freeze([
   { icon: 'layers', label: 'Buscar por set', ask: '¿Qué sets tienen?' },
   { icon: 'gift', label: 'Ver opciones para regalar', reply: '¿Cuánto querés gastar? ¿Preferís un sellado para abrir, una carta suelta o una certificada?' },
   { icon: 'truck', label: 'Envíos y pagos', ask: '¿Cómo son los envíos y los pagos?' },
+  { icon: 'claims', label: 'Ver mis claims', ask: 'Ver mis claims' },
   { icon: 'vault', label: '¿Qué son los claims y el Vault?', ask: '¿Qué es el Vault?' },
 ]);
 
@@ -62,6 +70,22 @@ function safeImage(url) {
 
 const text = (value, max = 300) => (typeof value === 'string' ? value.slice(0, max) : '');
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Las claims de quien inició sesión, ya con el estado que se muestra (los mismos del vault). */
+const toClaims = (list) =>
+  (Array.isArray(list) ? list : [])
+    .filter((c) => ISO_DATE.test(c?.date) && ISO_DATE.test(c?.due_on) && LOT_STATUS[c?.status])
+    .slice(0, 5)
+    .map((c) => ({
+      date: c.date,
+      due_on: c.due_on,
+      status: c.status,
+      total: Number(c.total) || 0,
+      units: Number.isInteger(c.units) ? c.units : 0,
+      rejected: c.rejected === true && c.status !== 'paid' && c.status !== 'review',
+    }));
+
 /** Respuesta del backend → mensaje del bot (descarta todo lo que no cumple). */
 export function toBotMessage(reply = {}) {
   const products = (Array.isArray(reply.products) ? reply.products : [])
@@ -81,7 +105,7 @@ export function toBotMessage(reply = {}) {
     .filter((a) => a.label && a.url)
     .slice(0, 3);
   const chips = (Array.isArray(reply.chips) ? reply.chips : []).map((c) => text(c, 40)).filter(Boolean).slice(0, 6);
-  return { id: nextId(), role: 'bot', text: text(reply.text, MAX_ANSWER) || 'No pudimos responder eso. Probá escribirlo de otra forma.', products, related: Boolean(reply.related), actions, chips };
+  return { id: nextId(), role: 'bot', text: text(reply.text, MAX_ANSWER) || 'No pudimos responder eso. Probá escribirlo de otra forma.', products, related: Boolean(reply.related), actions, chips, claims: toClaims(reply.claims) };
 }
 
 export function userMessage(value) {
@@ -114,7 +138,7 @@ export function errorMessage(error, retry = '') {
 
 /** Lo dicho hasta ahora, para que la IA entienda "¿y cuál es más barata?". */
 export function contextOf(messages) {
-  const said = messages.filter((m) => m.id !== GREETING.id && !m.error && m.text);
+  const said = messages.filter((m) => m.id !== GREETING.id && !m.error && !m.private && m.text);
   const shown = said.findLast((m) => m.products?.length > 0);
   return {
     history: said.slice(-HISTORY_TURNS).map((m) => ({ role: m.role, text: m.text })),
@@ -175,6 +199,9 @@ export function parseAnswer(value) {
     });
 }
 
+/** Para ingresar desde el chat y volver a la misma página. El resto de los links quedan como vienen. */
+export const withReturn = (url, here) => (url === LOGIN_PATH && here && !here.startsWith(LOGIN_PATH) ? `${url}?next=${encodeURIComponent(here)}` : url);
+
 export function loadConversation(storage = globalThis.sessionStorage) {
   try {
     const saved = JSON.parse(storage?.getItem(STORAGE_KEY) || '[]');
@@ -191,7 +218,7 @@ export function loadConversation(storage = globalThis.sessionStorage) {
 
 export function saveConversation(messages, storage = globalThis.sessionStorage) {
   try {
-    storage?.setItem(STORAGE_KEY, JSON.stringify(messages.filter((m) => !m.error && !m.live).slice(-MAX_STORED)));
+    storage?.setItem(STORAGE_KEY, JSON.stringify(messages.filter((m) => !m.error && !m.live && !m.private).slice(-MAX_STORED)));
   } catch {
     // Modo privado o sin espacio: la conversación sigue en memoria.
   }

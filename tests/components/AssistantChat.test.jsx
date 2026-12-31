@@ -122,6 +122,45 @@ describe('chat del asistente', () => {
     expect(container.querySelector('.assistant__log img, .assistant__log a')).toBeNull();
   });
 
+  describe('mis claims', () => {
+    const logIn = { reply: { text: 'Para ver tus claims, ingresá a tu cuenta.', actions: [{ label: 'Ingresar o crear cuenta', url: '/cuenta/ingresar' }] }, ai: null, private: true };
+    const stored = () => sessionStorage.getItem('psc-assistant-v3') || '';
+
+    it('sin sesión invita a ingresar y volver acá; nada de eso se guarda ni se manda con la charla', async () => {
+      window.history.replaceState(null, '', '/tienda?category=slabs&page=2');
+      chat.mockResolvedValueOnce(answer()).mockResolvedValueOnce(logIn).mockResolvedValueOnce(logIn).mockResolvedValueOnce(answer());
+      open();
+      await type('charizard');
+      await screen.findByRole('link', { name: /Charizard/ });
+      await userEvent.type(field(), 'tengo claims?{Enter}');
+      expect(await screen.findByRole('link', { name: 'Ingresar o crear cuenta' })).toHaveAttribute('href', '/cuenta/ingresar?next=%2Ftienda%3Fcategory%3Dslabs%26page%3D2');
+      await type('tomi3778');
+      await waitFor(() => expect(screen.getAllByRole('link', { name: 'Ingresar o crear cuenta' })).toHaveLength(2));
+      await type('pikachu');
+      await waitFor(() => expect(chat).toHaveBeenCalledTimes(4));
+      expect(chat.mock.calls[3][0]).toEqual({ message: 'pikachu', seen: ['charizard'], history: [{ role: 'user', text: 'charizard' }, { role: 'bot', text: reply.text }] });
+      await waitFor(() => expect(stored()).toContain('pikachu'));
+      for (const secret of ['tomi', '3778', 'tus claims', 'tengo claims']) expect(stored()).not.toContain(secret);
+      window.history.replaceState(null, '', '/');
+    });
+
+    it('con sesión dibuja cada claim con su estado, y al cambiar de cuenta se borra', async () => {
+      const claim = { date: '2026-12-29', due_on: '2020-01-05', status: 'overdue', total: '7500.00', units: 2, rejected: false };
+      chat.mockResolvedValue({ reply: { text: 'Tenés claims sin pagar.', claims: [claim, { ...claim, date: '2026-12-20', rejected: true }, { ...claim, status: 'paid', units: 1 }, { ...claim, status: 'raro' }] }, ai: null, private: true });
+      const { rerender } = open({ userId: 'ash' });
+      await type('debo algo?');
+      const rows = await within(await screen.findByRole('list', { name: 'Tus claims' })).findAllByRole('listitem');
+      expect(rows).toHaveLength(3);
+      expect(rows[0]).toHaveTextContent(/Claim del 29\/12.*7\.500.*2 cartas · Venció el 05\/01.*Vencida/);
+      expect(rows[1]).toHaveTextContent('Comprobante rechazado');
+      expect(rows[2]).toHaveTextContent(/1 carta.*Abonada/);
+      expect(rows[2]).not.toHaveTextContent('Venc');
+      rerender(<AssistantChat open onClose={() => {}} userId={null} />);
+      await waitFor(() => expect(screen.queryByRole('list', { name: 'Tus claims' })).toBeNull());
+      expect(log().queryByText('debo algo?')).toBeNull();
+    });
+  });
+
   it('las opciones del saludo arrancan la charla; Escape cierra', async () => {
     chat.mockResolvedValue(answer());
     const onClose = vi.fn();

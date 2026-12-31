@@ -14,6 +14,7 @@ import {
   toBotMessage,
   userMessage,
   waitText,
+  withReturn,
 } from '@/domain/assistant';
 
 const fakeStorage = (initial) => {
@@ -61,6 +62,12 @@ describe('asistente: modelo de la conversación', () => {
   it('con el guardado roto o bloqueado arranca de cero', () => {
     expect(loadConversation(fakeStorage({ 'psc-assistant-v3': '{roto' }))).toEqual([GREETING]);
     expect(loadConversation({ getItem: () => { throw new Error('bloqueado'); } })).toEqual([GREETING]);
+  });
+
+  it('ingresar vuelve a la misma página; los demás links no cambian', () => {
+    expect(withReturn('/cuenta/ingresar', '/tienda/mew?x=1')).toBe('/cuenta/ingresar?next=%2Ftienda%2Fmew%3Fx%3D1');
+    expect(withReturn('/cuenta/ingresar', '/cuenta/ingresar?next=/x')).toBe('/cuenta/ingresar');
+    expect(withReturn('/envios', '/tienda')).toBe('/envios');
   });
 
   it('de contexto manda lo último que se dijo y los productos en pantalla, sin precios', () => {
