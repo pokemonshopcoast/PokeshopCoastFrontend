@@ -97,6 +97,11 @@ Qué se publica (`vercel.json`): `main` siempre, salvo que solo haya cambiado do
 (`scripts/vercel-ignore.mjs`). Las demás ramas no arman preview; para probar algo en Vercel, la rama se
 llama `prueba-algo`.
 
+`KEEP_PRODUCT_DATA` (apagada si no existe) hace que cada publicación reuse los datos de las fichas que no
+cambiaron. Cómo decide que siguen valiendo: `services/cache/keptProducts.js`. Probarla antes en una rama
+`prueba-…` con la variable solo en Preview. Para volver atrás, borrarla y volver a publicar; para descartar lo
+guardado sin apagarla, cambiarle el valor (1 → 2).
+
 ## Paleta
 
 Tokens en `tailwind.config.js` (`coast.*`): crema `#F7F1E6`, arena `#E8D8BC`, blanco, gris `#2F2D2C`/`#6F6963`,

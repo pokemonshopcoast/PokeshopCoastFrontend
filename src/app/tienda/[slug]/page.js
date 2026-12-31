@@ -3,6 +3,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { getServices } from '@/services/container';
 import { listProductSlugs } from '@/seo/productSlugs';
 import { FAILED, loadForPage } from '@/services/cache/pageLife';
+import { loadKeptProduct, saveProductList } from '@/services/cache/keptProducts';
 import KeepLoading from '@/components/ui/KeepLoading';
 import Link from '@/components/ui/Link';
 import Sprite from '@/components/ui/Sprite';
@@ -31,7 +32,7 @@ export const revalidate = 2592000;
  * son ~5.000 pedidos al backend. Si la lista falla, cada ficha se arma en su primera visita.
  */
 export async function generateStaticParams() {
-  const all = await listProductSlugs(getServices().seo);
+  const all = await listProductSlugs(getServices().seo, saveProductList);
   return (process.env.VERCEL_ENV === 'production' ? all : all.slice(0, 20)).map((slug) => ({ slug }));
 }
 
@@ -39,7 +40,9 @@ export async function generateStaticParams() {
 // Un slug que no existe da 404 y uno renombrado 308, de verdad: por eso no hay loading.js
 // en esta ruta ni más arriba (con uno, Next contesta 200 y Google lo toma como página válida).
 const loadProduct = cache(async (slug) => {
-  const product = await loadForPage(`producto ${slug}`, () => getServices().catalog.getProduct(slug));
+  const product = await loadForPage(`producto ${slug}`, () =>
+    loadKeptProduct(slug, (version) => getServices().catalog.getProduct(slug, { version }))
+  );
   if (product) return product;
   // Producto renombrado: el slug viejo (ya indexado o compartido) va con 308 al nuevo.
   const target = await getServices().seo.resolveRedirect(`/tienda/${slug}`);

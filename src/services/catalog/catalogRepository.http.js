@@ -32,7 +32,12 @@ export function createHttpCatalogRepository(http) {
   return {
     listProducts: async (filters = {}) => localizeImages(await http.get(`/products/${toQuery(filters)}`, listing(filters))),
     listMenuProducts: async (filters = {}) => localizeImages(await http.get(`/products/${toQuery(filters)}`, menu())),
-    getProduct: async (slug) => localizeImages(await http.get(`/products/${encodeURIComponent(slug)}/`, pageData(LIFE.product, productTag(slug)))),
+    // `version`: la clave de lo guardado, en vez de la del build (services/cache/keptProducts.js).
+    getProduct: async (slug, { version } = {}) => {
+      const options = pageData(LIFE.product, productTag(slug));
+      if (version) options.headers = { ...options.headers, 'X-Data-Version': version };
+      return localizeImages(await http.get(`/products/${encodeURIComponent(slug)}/`, options));
+    },
     // Las dos vidrieras de la ficha: { related: [], complete: [] }.
     getSuggestions: async (slug) => {
       const data = await http.get(`/products/${encodeURIComponent(slug)}/suggestions/`, fresh);
