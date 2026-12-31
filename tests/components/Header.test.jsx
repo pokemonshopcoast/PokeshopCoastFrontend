@@ -3,7 +3,7 @@ import { act, createEvent, fireEvent, render, screen } from '@testing-library/re
 import MegaMenu from '@/components/header/MegaMenu';
 import SiteHeader from '@/components/header/SiteHeader';
 import { SessionProvider } from '@/components/auth/SessionProvider';
-import { imageStaggerDelay, linkStaggerDelays, loadMenuImages } from '@/components/header/menuData';
+import { imageStaggerDelay, linkStaggerDelays, loadMenuImages, menuImages } from '@/components/header/menuData';
 import { MAIN_MENU } from '@/config/navigation';
 import { MOCK_PRODUCTS } from '@/mocks/data/products';
 import { createServices } from '@/services/container';
@@ -85,7 +85,7 @@ describe('<SiteHeader />', () => {
   const renderHeader = async () => {
     const view = render(
       <SessionProvider services={createServices({ useMocks: true, supabase: null })}>
-        <SiteHeader menu={menu} />
+        <SiteHeader images={menuImages(menu)} />
       </SessionProvider>
     );
     await act(async () => {});

@@ -36,6 +36,16 @@ export const STATIC_PAGES = Object.freeze([
 /** Rutas privadas o de un solo uso: ni se rastrean ni se indexan. */
 export const PRIVATE_PATHS = Object.freeze(['/checkout', '/cuenta', '/carrito', '/vista-previa', '/acceso-desarrollo', '/api/']);
 
+/**
+ * Juntan contenido para entrenar IA: no traen visitas y cada página que leen consume cupo de Vercel.
+ * No van acá los que sí traen gente: Googlebot, bingbot, facebookexternalhit y WhatsApp (vistas
+ * previas), ni los buscadores de los asistentes (OAI-SearchBot, ChatGPT-User, Claude-SearchBot,
+ * Claude-User, PerplexityBot, meta-webindexer, Amzn-SearchBot).
+ */
+export const AI_TRAINING_BOTS = Object.freeze([
+  'GPTBot', 'ClaudeBot', 'CCBot', 'Bytespider', 'meta-externalagent', 'Amazonbot', 'Applebot-Extended',
+]);
+
 /** Logo para Google (Organization.logo): cuadrado o casi, PNG, mínimo 112 px. */
 export const LOGO_PATH = '/brand/pokeshop-logo.png';
 

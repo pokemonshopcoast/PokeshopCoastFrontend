@@ -1,20 +1,20 @@
 import { cache } from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { Truck, ShieldCheck, CreditCard } from 'lucide-react';
 import { getServices } from '@/services/container';
 import { listProductSlugs } from '@/seo/productSlugs';
 import { FAILED, loadForPage } from '@/services/cache/pageLife';
+import { loadKeptProduct, saveProductList } from '@/services/cache/keptProducts';
 import KeepLoading from '@/components/ui/KeepLoading';
 import Link from '@/components/ui/Link';
 import Sprite from '@/components/ui/Sprite';
 import { ProductDetailSkeleton } from '@/components/product/ProductSkeletons';
-import { defaultDescription, productView } from '@/domain/product';
+import { defaultDescription, productForPurchase, productView } from '@/domain/product';
 import ProductGallery from '@/components/product/ProductGallery';
 import DamageNote from '@/components/product/DamageNote';
 import ProductBreadcrumb from '@/components/product/ProductBreadcrumb';
 import { Complements, RelatedProducts } from '@/components/product/ProductSuggestions';
 import { LiveDiscountBadge, LivePrices, LivePurchase, LiveStickyBuyBar, LiveStock } from '@/components/product/LiveProduct';
-import { Description, DetailRows, ShippingInfo } from '@/components/product/ProductInfo';
+import { Description, DetailRows, ShippingInfo, TrustList } from '@/components/product/ProductInfo';
 import InfoSection from '@/components/product/InfoSection';
 import LotCards from '@/components/product/LotCards';
 import JsonLd from '@/components/seo/JsonLd';
@@ -32,7 +32,7 @@ export const revalidate = 2592000;
  * son ~5.000 pedidos al backend. Si la lista falla, cada ficha se arma en su primera visita.
  */
 export async function generateStaticParams() {
-  const all = await listProductSlugs(getServices().seo);
+  const all = await listProductSlugs(getServices().seo, saveProductList);
   return (process.env.VERCEL_ENV === 'production' ? all : all.slice(0, 20)).map((slug) => ({ slug }));
 }
 
@@ -40,7 +40,9 @@ export async function generateStaticParams() {
 // Un slug que no existe da 404 y uno renombrado 308, de verdad: por eso no hay loading.js
 // en esta ruta ni más arriba (con uno, Next contesta 200 y Google lo toma como página válida).
 const loadProduct = cache(async (slug) => {
-  const product = await loadForPage(`producto ${slug}`, () => getServices().catalog.getProduct(slug));
+  const product = await loadForPage(`producto ${slug}`, () =>
+    loadKeptProduct(slug, (version) => getServices().catalog.getProduct(slug, { version }))
+  );
   if (product) return product;
   // Producto renombrado: el slug viejo (ya indexado o compartido) va con 308 al nuevo.
   const target = await getServices().seo.resolveRedirect(`/tienda/${slug}`);
@@ -86,6 +88,7 @@ export default async function ProductPage({ params }) {
   if (product === FAILED) return <KeepLoading><ProductDetailSkeleton /></KeepLoading>;
 
   const view = productView(product);
+  const forSale = productForPurchase(product);
   const isCard = view.kind === 'single' || view.kind === 'slab';
   // Solo lo necesario: lo que se le pasa a un componente del navegador viaja en el HTML.
   const suggestionsFor = { id: product.id, slug: product.slug, category: view.categorySlug };
@@ -118,7 +121,7 @@ export default async function ProductPage({ params }) {
         <div className="group min-w-0">
           <ProductGallery images={view.images} alt={view.name} effect={view.isCard ? 'tilt' : 'zoom'}>
             <div className="absolute left-5 top-5 z-10 flex flex-col items-start gap-2">
-              <LiveDiscountBadge product={product} />
+              <LiveDiscountBadge product={forSale} />
             </div>
           </ProductGallery>
         </div>
@@ -140,24 +143,20 @@ export default async function ProductPage({ params }) {
             </p>
           )}
 
-          <LivePrices product={product} config={paymentConfig} />
+          <LivePrices product={forSale} config={paymentConfig} />
 
           <div className="mt-5 flex flex-col items-start gap-3">
             {view.certLabel && <CertBadge label={view.certLabel} large />}
             <ConditionBadge condition={view.condition} detailed />
-            <LiveStock product={product} />
+            <LiveStock product={forSale} />
             {view.isOutlet && <DamageNote note={view.damageNote} />}
           </div>
 
           <div id="buy-anchor" className="mt-6">
-            <LivePurchase product={product} />
+            <LivePurchase product={forSale} />
           </div>
 
-          <ul className="mt-5 space-y-2.5 text-[13px] text-uns-muted">
-            <li className="flex items-start gap-3"><ShieldCheck size={16} className="mt-0.5 shrink-0 text-coast-red" /> {view.trustLine}</li>
-            <li className="flex items-start gap-3"><Truck size={16} className="mt-0.5 shrink-0 text-coast-red" /> Envíos a todo el país o retiro en persona.</li>
-            <li className="flex items-start gap-3"><CreditCard size={16} className="mt-0.5 shrink-0 text-coast-red" /> Mercado Pago en cuotas o transferencia.</li>
-          </ul>
+          <TrustList trustLine={view.trustLine} />
 
           <div className="mt-6">
             <Complements {...suggestionsFor} />
@@ -184,7 +183,7 @@ export default async function ProductPage({ params }) {
 
       <RelatedProducts {...suggestionsFor} />
 
-      <LiveStickyBuyBar product={product} />
+      <LiveStickyBuyBar product={forSale} />
     </>
   );
 }

@@ -1,7 +1,22 @@
+'use client';
+import { Truck, ShieldCheck, CreditCard } from 'lucide-react';
 import Link from '@/components/ui/Link';
 import { toParagraphs } from '@/domain/richText';
 
-/** Contenidos de los desplegables de la ficha (el desplegable es InfoSection.jsx). */
+/**
+ * Garantías y contenidos de los desplegables de la ficha (el desplegable es InfoSection.jsx).
+ * Del navegador a propósito: los textos fijos viajan una sola vez en cada ficha guardada.
+ */
+
+export function TrustList({ trustLine }) {
+  return (
+    <ul className="mt-5 space-y-2.5 text-[13px] text-uns-muted">
+      <li className="flex items-start gap-3"><ShieldCheck size={16} className="mt-0.5 shrink-0 text-coast-red" /> {trustLine}</li>
+      <li className="flex items-start gap-3"><Truck size={16} className="mt-0.5 shrink-0 text-coast-red" /> Envíos a todo el país o retiro en persona.</li>
+      <li className="flex items-start gap-3"><CreditCard size={16} className="mt-0.5 shrink-0 text-coast-red" /> Mercado Pago en cuotas o transferencia.</li>
+    </ul>
+  );
+}
 
 export function DetailRows({ rows }) {
   const visible = rows.filter(([, value]) => value);

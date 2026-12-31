@@ -89,6 +89,19 @@ Cada archivo que baja una visita también cuenta (pedidos al CDN). Por eso bande
 dentro de `app/sprites.css` (`components/ui/Sprite.jsx`), el bicho es una sola imagen, el JS y el CSS de la
 tienda se juntan en `next.config.mjs` y no se usa `/_next/image`. Nada nuevo en `/public` que cargue en todas las páginas.
 
+Lo que recibe un componente del navegador (y todo lo que dibuja uno de servidor) queda escrito en la página
+guardada, y Vercel cobra cada una de a 8 KB. Por eso el pie es del navegador y las cards reciben el producto
+recortado (`productForCard` en `domain/product.js`).
+
+Qué se publica (`vercel.json`): `main` siempre, salvo que solo haya cambiado documentación o tests
+(`scripts/vercel-ignore.mjs`). Las demás ramas no arman preview; para probar algo en Vercel, la rama se
+llama `prueba-algo`.
+
+`KEEP_PRODUCT_DATA` (apagada si no existe) hace que cada publicación reuse los datos de las fichas que no
+cambiaron. Cómo decide que siguen valiendo: `services/cache/keptProducts.js`. Probarla antes en una rama
+`prueba-…` con la variable solo en Preview. Para volver atrás, borrarla y volver a publicar; para descartar lo
+guardado sin apagarla, cambiarle el valor (1 → 2).
+
 ## Paleta
 
 Tokens en `tailwind.config.js` (`coast.*`): crema `#F7F1E6`, arena `#E8D8BC`, blanco, gris `#2F2D2C`/`#6F6963`,

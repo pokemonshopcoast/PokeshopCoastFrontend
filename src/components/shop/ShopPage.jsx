@@ -2,6 +2,7 @@ import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import { getServices } from '@/services/container';
 import { CATEGORIES } from '@/domain/catalog';
+import { productForCard } from '@/domain/product';
 import { openGraph } from '@/config/seo';
 import { SITE } from '@/config/site';
 import { shopIndexing } from '@/seo/indexing';
@@ -22,7 +23,7 @@ export const loadListing = cache(async (category, page, outlet) => {
     })
   );
   if (!listing) notFound();
-  return listing;
+  return listing === FAILED ? listing : { ...listing, items: listing.items.map(productForCard) };
 });
 
 export function shopMetadata({ category: slug, page = 1 } = {}) {

@@ -1,7 +1,6 @@
 import { toQuery } from '../http/httpClient';
 import { pageData } from '../http/pageData';
 import { LIFE, productTag } from '@/config/cacheTags';
-import { shortenPageLife } from '@/services/cache/pageLife';
 
 /**
  * SEO contra Django (apps/seo):
@@ -9,11 +8,11 @@ import { shortenPageLife } from '@/services/cache/pageLife';
  *   getSitemapSection(section, page) → [{ path, lastmod, images?, … }]
  *   resolveRedirect(path) → '/tienda/slug-nuevo' | null   (slugs renombrados)
  *
- * El sitemap se cachea 15 min en el data cache de Next (lo mismo que cachea el
- * backend): Google lo pide seguido y el backend en Render free puede estar dormido.
+ * La lista del sitemap no se guarda aparte (pesa 1,5 MB y ocupa cupo de escrituras): lo que
+ * queda guardado un día es el XML ya armado, en la CDN (seo/sitemap/response.js).
  */
 export function createHttpSeoRepository(http) {
-  const sitemap = { next: { revalidate: 900, tags: ['sitemap'] } };
+  const sitemap = { cache: 'no-store' };
 
   return {
     getSitemapIndex: () => http.get('/seo/sitemap/', sitemap),
@@ -28,7 +27,8 @@ export function createHttpSeoRepository(http) {
         return typeof data?.to === 'string' && data.to.startsWith('/') ? data.to : null;
       } catch (error) {
         // Se cayó el backend: que el 404 no quede guardado un mes.
-        if (error?.status !== 404) await shortenPageLife();
+        // Se importa recién acá: es código de servidor y este archivo también va al navegador.
+        if (error?.status !== 404) await (await import('@/services/cache/pageLife')).shortenPageLife();
         return null;
       }
     },

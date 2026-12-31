@@ -15,12 +15,9 @@ export default function CartDrawer() {
   const isOpen = useCartStore((s) => s.isOpen);
   const close = useCartStore((s) => s.close);
   const hydrated = useHydrated();
-  const storedItems = useCartStore((s) => s.items);
-  const storedSubtotal = useCartStore(selectSubtotal);
-  // El carrito viene de localStorage: en SSR no existe. Hasta hidratar se pinta vacío.
-  const items = hydrated ? storedItems : [];
-  const isEmpty = useCartStore(selectCount) === 0 || !hydrated;
-  const subtotal = hydrated ? storedSubtotal : 0;
+  const items = useCartStore((s) => s.items);
+  const subtotal = useCartStore(selectSubtotal);
+  const isEmpty = useCartStore(selectCount) === 0;
   const hasUnavailable = items.some((item) => item.in_stock === false);
   // En modo presentación PresentationGuard frena estos links (preventDefault):
   // ahí el carrito queda abierto y solo aparece el "Próximamente".
@@ -48,6 +45,8 @@ export default function CartDrawer() {
     };
   }, [isOpen, close]);
 
+  // Vive en el navegador (localStorage) y arranca cerrado: no va en el HTML guardado de cada página.
+  if (!hydrated) return null;
   return (
     <div className={`fixed inset-0 z-50 ${isOpen ? '' : 'pointer-events-none'}`} aria-hidden={!isOpen}>
       <div onClick={close} className={`absolute inset-0 bg-coast-ink/40 transition-opacity duration-300 ${isOpen ? 'opacity-100' : 'opacity-0'}`} />

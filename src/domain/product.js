@@ -166,3 +166,17 @@ export function productView(product) {
     lotCards: Array.isArray(product.lot_cards) ? product.lot_cards.map(lotCardView) : [],
   };
 }
+
+/** Lo que manda el backend y ni las cards, ni la compra, ni el carrito usan. */
+const UNUSED_BY_CARDS = [
+  'price_usd', 'finish_label', 'is_featured', 'sealed_type', 'created_at', 'updated_at', 'image_url_thumb',
+  'seo', 'gallery', 'certification_number',
+];
+/** Lo que la ficha ya escribe por su lado: no hace falta que viaje otra vez con el botón de compra. */
+const SHOWN_BY_PAGE = ['description', 'images', 'lot_cards', 'damage_note'];
+
+const without = (product, keys) => Object.fromEntries(Object.entries(product).filter(([key]) => !keys.includes(key)));
+
+/** El producto como viaja en una página guardada: lo que recibe un componente del navegador queda escrito en ella. */
+export const productForCard = (product) => without(product, UNUSED_BY_CARDS);
+export const productForPurchase = (product) => without(product, [...UNUSED_BY_CARDS, ...SHOWN_BY_PAGE]);

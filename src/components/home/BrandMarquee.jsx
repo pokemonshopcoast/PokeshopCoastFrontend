@@ -1,3 +1,4 @@
+'use client';
 import Sprite from '@/components/ui/Sprite';
 import { BRAND_MARQUEE_ITEMS } from '@/config/home';
 
@@ -36,8 +37,8 @@ function Group({ hidden = false }) {
 
 /**
  * Franja de marca debajo del hero (como la de CardLab): logo y frases que
- * pasan en loop. Solo CSS (transform en el compositor), sin JS ni imágenes
- * pesadas. El contenido se repite para que la vuelta no tenga corte; las
+ * pasan en loop. Solo CSS (transform en el compositor), sin imágenes pesadas.
+ * Es del navegador para que sus cuatro copias viajen una sola vez en la portada. El contenido se repite para que la vuelta no tenga corte; las
  * copias van ocultas para lectores de pantalla. Se frena con el mouse encima
  * y queda quieta con "reducir movimiento".
  */

@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { X } from 'lucide-react';
 import { CONTACT } from '@/config/site';
 import { useClearance } from '@/hooks/useClearance';
+import { useHydrated } from '@/hooks/useHydrated';
 import WhatsappIcon from './WhatsappIcon';
 import { InstagramIcon, TiktokIcon } from './SocialIcons';
 
@@ -61,6 +62,7 @@ export default function SocialRail() {
   const ref = useRef(null);
   const clear = useClearance(ref, state === 'visible');
 
+  const hydrated = useHydrated();
   const [removed, setRemoved] = useState(false);
   const close = () => {
     rememberDismiss();
@@ -68,7 +70,8 @@ export default function SocialRail() {
     setTimeout(() => setRemoved(true), HIDE_MS);
   };
 
-  if (removed) return null;
+  // Entra a los 5 s: no hace falta en el HTML guardado de cada página.
+  if (removed || !hydrated) return null;
   const visible = state === 'visible' && clear;
   const dodging = state === 'visible' && !clear;
 

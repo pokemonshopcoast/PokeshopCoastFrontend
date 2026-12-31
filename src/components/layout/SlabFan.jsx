@@ -1,5 +1,4 @@
-import Image from 'next/image';
-
+/* eslint-disable @next/next/no-img-element */
 /**
  * Abanico de slabs iluminado (de atrás hacia adelante). Lo comparten la página
  * de mantenimiento y la de lanzamiento. Coordenadas en un lienzo de 640×520
@@ -34,13 +33,14 @@ export default function SlabFan({ className = '' }) {
       <div className="maintenance__light" />
       {SLABS.map((slab, index) => (
         <div key={slab.file} className={`maintenance__slab ${slab.wide ? 'is-wide' : ''}`} style={slabStyle(slab, index)}>
-          <Image
+          <img
             src={`/maintenance/${slab.file}.webp`}
             alt=""
             width={552}
             height={920}
-            sizes="(min-width: 1024px) 280px, 45vw"
-            priority={slab.front}
+            decoding="async"
+            loading={slab.front ? 'eager' : 'lazy'}
+            fetchPriority={slab.front ? 'high' : 'auto'}
           />
         </div>
       ))}

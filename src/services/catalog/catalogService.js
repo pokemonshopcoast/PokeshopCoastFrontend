@@ -35,9 +35,9 @@ export function createCatalogService(repository, { pageSize = PAGE_SIZE } = {}) 
     },
 
     /** null si no existe (la página llama a notFound()). */
-    async getProduct(slug) {
+    async getProduct(slug, options) {
       try {
-        return await repository.getProduct(slug);
+        return await repository.getProduct(slug, options);
       } catch (error) {
         if (error?.status === 404) return null;
         throw error;

@@ -2,12 +2,13 @@ import localFont from 'next/font/local';
 import './sprites.css';
 import './globals.css';
 import './assistant.css';
-import { SITE, TOP_BANNER_MESSAGE } from '@/config/site';
+import { SITE, TOP_BANNER_MESSAGE, copyrightYear } from '@/config/site';
 import { GOOGLE_SITE_VERIFICATION, SHARE_IMAGE, openGraph } from '@/config/seo';
 import JsonLd from '@/components/seo/JsonLd';
 import { organizationJsonLd, websiteJsonLd } from '@/seo/structuredData';
 import { getServices } from '@/services/container';
 import { loadHeaderData } from '@/services/site/headerData';
+import { menuImages } from '@/components/header/menuData';
 import Providers from '@/components/layout/Providers';
 import SiteHeader from '@/components/header/SiteHeader';
 import Footer from '@/components/layout/Footer';
@@ -183,9 +184,9 @@ export default async function RootLayout({ children }) {
               {status.topBannerMessage || TOP_BANNER_MESSAGE}
             </div>
           )}
-          <SiteHeader menu={menu} />
+          <SiteHeader images={menuImages(menu)} />
           <main className="min-h-[60vh]">{children}</main>
-          <Footer />
+          <Footer year={copyrightYear()} />
           <CartDrawer />
           {PRESENTATION_MODE && <PresentationGuard />}
           <SocialRail />

@@ -1,5 +1,6 @@
 'use client';
 import Link from '@/components/ui/Link';
+import { useMemo } from 'react';
 import { usePathname } from 'next/navigation';
 import { Menu, Search, ShoppingBag, User } from 'lucide-react';
 import { selectCount, useCartStore } from '@/store/cartStore';
@@ -11,6 +12,8 @@ import MegaMenu from './MegaMenu';
 import SearchPopdown from './SearchPopdown';
 import MobileDrawer from './MobileDrawer';
 import { useSiteHeader } from './useSiteHeader';
+import { withMenuImages } from './menuData';
+import { MAIN_MENU } from '@/config/navigation';
 
 /** Rutas cuyo primer bloque es un hero a todo el ancho: el header va transparente encima. */
 const OVERLAY_ROUTES = new Set(['/']);
@@ -28,9 +31,10 @@ function Caret() {
  * centrado e íconos a la derecha. Transparente sobre el hero de la home,
  * blanco esmerilado al hacer scroll / hover / abrir un megamenú.
  *
- * @param {{ menu: Array }} props menú con imágenes ya resueltas (server)
+ * @param {{ images: Record<string, Array<string|null>> }} props fotos del menú ya elegidas (server, ver menuImages)
  */
-export default function SiteHeader({ menu }) {
+export default function SiteHeader({ images }) {
+  const menu = useMemo(() => withMenuImages(MAIN_MENU, images), [images]);
   const pathname = usePathname();
   const overlay = OVERLAY_ROUTES.has(pathname);
   const header = useSiteHeader({ overlay });

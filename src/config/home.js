@@ -30,7 +30,9 @@ export const HOME_HEROES = {
     // La izquierda queda oscura para el texto; en mobile se encuadra sobre las cartas.
     // Anterior: /hero/coast-hero-night.svg + /hero/coast-hero-night-mobile.svg.
     layout: 'stage',
-    image: { desktop: '/hero/slabs-psa.webp', alt: '', focal: '88% 50%', focalMobile: '58% 50%' },
+    // Celular: la misma foto con la misma altura en píxeles, sin los costados que ahí quedan
+    // fuera de cuadro (recortada alrededor de focalMobile: si cambia uno, rehacer el otro).
+    image: { desktop: '/hero/slabs-psa.webp', phone: '/hero/slabs-psa-celular.webp', alt: '', focal: '88% 50%', focalMobile: '58% 50%' },
   },
 };
 

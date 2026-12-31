@@ -113,6 +113,7 @@ export default function ParallaxHero({
     >
       <div ref={paneRef} className="hero__pane">
         <picture>
+          {image.phone && <source media="(max-width: 480px)" srcSet={image.phone} />}
           {image.mobile && <source media="(max-width: 749px)" srcSet={image.mobile} />}
           <img
             src={image.desktop}

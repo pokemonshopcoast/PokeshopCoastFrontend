@@ -41,6 +41,13 @@ export async function loadMenuImages(menu, listProducts) {
   );
 }
 
+/** Del servidor al navegador viajan solo las fotos: los textos y links ya están en su código. */
+export const menuImages = (menu) => Object.fromEntries(menu.filter((item) => item.blocks).map((item) => [item.id, item.blocks.map((block) => block.image)]));
+
+/** MAIN_MENU con las fotos de menuImages puestas en sus bloques. */
+export const withMenuImages = (menu, images = {}) =>
+  menu.map((item) => (item.blocks ? { ...item, blocks: item.blocks.map(({ title, href }, i) => ({ title, href, image: images[item.id]?.[i] || null })) } : item));
+
 /**
  * Retrasos en cascada idénticos al tema Broadcast (theme.js → staggerChildAnimations):
  * links: i * e + 10 ms, con e = 50 que se multiplica por 0.95 en cada paso.

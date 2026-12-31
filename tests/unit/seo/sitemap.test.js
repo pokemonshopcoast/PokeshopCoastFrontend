@@ -7,7 +7,7 @@ import {
   parseSitemapFileName,
   toEntry,
 } from '@/seo/sitemap/sections';
-import { createMockSeoRepository } from '@/services/seo/seoRepository.http';
+import { createHttpSeoRepository, createMockSeoRepository } from '@/services/seo/seoRepository.http';
 import { STATIC_PAGES, absoluteUrl } from '@/config/seo';
 import { shopIndexing } from '@/seo/indexing';
 import { GET as indexRoute } from '@/app/sitemap.xml/route';
@@ -89,6 +89,14 @@ describe('secciones del sitemap', () => {
   });
 });
 
+it('la lista de productos no se guarda aparte: lo que se guarda es el XML', async () => {
+  const get = vi.fn().mockResolvedValue({ results: [] });
+  const seo = createHttpSeoRepository({ get });
+  await seo.getSitemapIndex();
+  await seo.getSitemapSection('products', 2);
+  for (const [, options] of get.mock.calls) expect(options).toEqual({ cache: 'no-store' });
+});
+
 describe('rutas /sitemap.xml y /sitemaps/[file]', () => {
   const withSeo = (seo) => setServicesForTesting({ seo });
   const call = (file) => fileRoute(new Request('http://x.test'), { params: Promise.resolve({ file }) });
@@ -99,7 +107,7 @@ describe('rutas /sitemap.xml y /sitemaps/[file]', () => {
     const xml = await res.text();
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('application/xml');
-    expect(res.headers.get('cache-control')).toContain('s-maxage');
+    expect(res.headers.get('cache-control')).toContain('s-maxage=86400');
     expect(xml).toContain(`<loc>${absoluteUrl('/sitemaps/products-2.xml')}</loc>`);
   });
 

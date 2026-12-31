@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import Link from '@/components/ui/Link';
 import { getServices } from '@/services/container';
+import { productForCard } from '@/domain/product';
 import { HOME_HEROES, withOwnerPhoto } from '@/config/home';
 import { getSiteStatus } from '@/services/site/siteStatus';
 import ParallaxHero from '@/components/home/ParallaxHero';
@@ -41,7 +42,7 @@ async function NewArrivals() {
   const products = await loadForPage('nuevos ingresos', () => getServices().catalog.getNewArrivals());
   if (products === FAILED) return <KeepLoading>{railSkeleton}</KeepLoading>;
   if (!products?.length) return <ComingSoon />;
-  return <ProductRail {...NEW_ARRIVALS} products={products} />;
+  return <ProductRail {...NEW_ARRIVALS} products={products.map(productForCard)} />;
 }
 
 /** Como la colección de unsobremas bajo el 2.º hero: título + 4 productos, y "Ver más". */
@@ -75,7 +76,7 @@ async function SealedProducts() {
   if (!sealed?.items.length) return null;
   return (
     <SealedSection>
-      <ProductGrid products={sealed.items.slice(0, 4)} priorityCount={0} mobileSlider />
+      <ProductGrid products={sealed.items.slice(0, 4).map(productForCard)} priorityCount={0} mobileSlider />
       {!PRESENTATION_MODE && (
         <div className="mt-8 flex justify-center">
           <Link href={SEALED_HREF} className="btn btn--dark">
