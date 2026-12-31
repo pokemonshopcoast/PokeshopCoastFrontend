@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useId } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { formatPrice, toNumber } from '@/domain/money';
 import { countCards, shortDate } from '@/domain/vault';
@@ -15,7 +15,15 @@ export default function ClaimPayment({ payment, chosen, step, sent, busy, sendin
   const { receipt, pickReceipt } = useReceipt();
   const ready = receipt.status === 'ready';
   const mine = lots.filter((lot) => (sent || chosen).includes(lot.id));
-  const total = formatPrice(mine.reduce((sum, lot) => sum + toNumber(lot.total), 0));
+  const add = (amountOf) => mine.reduce((sum, lot) => sum + toNumber(amountOf(lot)), 0);
+  const total = formatPrice(add((lot) => lot.total));
+  // Lo que veía al subir el comprobante: es lo que transfirió, aunque después le sumen una carta a la claim.
+  const [paid, setPaid] = useState({});
+  const pick = (file) => {
+    setPaid(Object.fromEntries(lots.map((lot) => [lot.id, lot.total])));
+    return pickReceipt(file);
+  };
+  const send = () => onSend(key, mine.map((lot) => lot.id), receipt.data.token, add((lot) => paid[lot.id] ?? lot.total).toFixed(2));
 
   useEffect(() => { onDraft(key, ready); }, [key, ready, onDraft]);
 
@@ -69,10 +77,10 @@ export default function ClaimPayment({ payment, chosen, step, sent, busy, sendin
       <div className="mt-5" role="group" aria-label={step ? `Comprobante del ${step.toLowerCase()}` : 'Comprobante'}>
         <p className="mb-3 text-[14px] font-bold">{step ? 'Subí el comprobante de esta transferencia' : 'Si transferiste, subí el comprobante'}</p>
         {!step && <p className="-mt-2 mb-3 text-[13px] text-uns-muted">¿Ya nos pagaste de otra forma? No hace falta que subas nada.</p>}
-        <ReceiptPicker receipt={receipt} onPick={pickReceipt} disabled={sending} />
+        <ReceiptPicker receipt={receipt} onPick={pick} disabled={sending} />
       </div>
       <div className="pay-send">
-        <button type="button" onClick={() => onSend(key, mine.map((lot) => lot.id), receipt.data.token)} disabled={!ready || !mine.length || busy} className={buttonClass({ size: 'lg', block: true })}>
+        <button type="button" onClick={send} disabled={!ready || !mine.length || busy} className={buttonClass({ size: 'lg', block: true })}>
           {sending ? 'Enviando…' : 'Enviar comprobante'}
         </button>
       </div>

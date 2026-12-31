@@ -27,8 +27,8 @@ describe('/vault/', () => {
   });
 
   it('un comprobante para varios lotes devuelve el vault actualizado', async () => {
-    const { lots } = await createHttpVaultRepository(client(), withToken).sendReceipt([3, 2], 'rcpt-1', 'COAST.CLAIMS|');
-    expect(received.vaultReceipts).toEqual([{ lot_ids: [3, 2], receipt_token: 'rcpt-1', pay_to: 'COAST.CLAIMS|' }]);
+    const { lots } = await createHttpVaultRepository(client(), withToken).sendReceipt([3, 2], 'rcpt-1', 'COAST.CLAIMS|', '15000.00');
+    expect(received.vaultReceipts).toEqual([{ lot_ids: [3, 2], receipt_token: 'rcpt-1', pay_to: 'COAST.CLAIMS|', amount: '15000.00' }]);
     expect(lots.filter((lot) => lot.status === 'review').map((lot) => lot.id)).toEqual([3, 2]);
   });
 

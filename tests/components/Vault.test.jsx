@@ -145,7 +145,7 @@ describe('<VaultSection />', () => {
     expect(await within(dialog).findByText('¡Gracias! Ya lo recibimos')).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Volver a mi vault' }));
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(sendReceipt).toHaveBeenCalledWith([3], 'rcpt-1', MOCK_ACCOUNT.key);
+    expect(sendReceipt).toHaveBeenCalledWith([3], 'rcpt-1', MOCK_ACCOUNT.key, '10000.00');
     expect(within(screen.getByRole('listitem', { name: 'Claim del 20/12' })).getByText('En revisión')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Pagar $5.000' })).toBeInTheDocument();
   });
@@ -220,7 +220,7 @@ describe('pagar claims de distintas cuentas', () => {
     await upload(dialog);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Enviar comprobante' }));
     await within(dialog).findByText('¡Gracias! Ya lo recibimos');
-    expect(sendReceipt).toHaveBeenCalledWith([1, 2], 'rcpt-1', 'ALIAS.UNO|');
+    expect(sendReceipt).toHaveBeenCalledWith([1, 2], 'rcpt-1', 'ALIAS.UNO|', '15000.00');
   });
 
   it('dos cuentas: una columna cada una, y se puede mandar una ahora y la otra después', async () => {
@@ -236,7 +236,7 @@ describe('pagar claims de distintas cuentas', () => {
     expect(within(first).getByRole('button', { name: 'Enviar comprobante' })).toBeDisabled();
     fireEvent.click(within(second).getByRole('button', { name: 'Enviar comprobante' }));
     expect(await within(dialog).findByText('Pago 2 de 2: comprobante enviado')).toBeInTheDocument();
-    expect(sendReceipt).toHaveBeenCalledWith([2], 'rcpt-1', 'ALIAS.DOS|');
+    expect(sendReceipt).toHaveBeenCalledWith([2], 'rcpt-1', 'ALIAS.DOS|', '5000.00');
     expect(within(dialog).getByText('Recibimos 1 claim. Te falta 1 transferencia.')).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Volver' }));
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -282,6 +282,21 @@ describe('pagar claims de distintas cuentas', () => {
     fireEvent.click(within(first).getByRole('button', { name: 'Enviar comprobante' }));
     await waitFor(() => expect(column(dialog, 'Tu pago')).toHaveTextContent('$15.000'));
     expect(within(dialog).getByText('Comprobante recibido')).toBeInTheDocument();
+  });
+
+  it('manda el total que vio al subir el comprobante, aunque después le carguen otra carta', async () => {
+    const one = owed(1, '2026-12-20', 1000, 'ALIAS.UNO');
+    const get = vi.fn().mockResolvedValueOnce({ lots: [one] }).mockResolvedValue({ lots: [{ ...one, total: '91000.00' }] });
+    const repository = { get, sendReceipt: async () => { throw new ApiError('Probá de nuevo', { status: 409 }); } };
+    const { dialog, sendReceipt } = await openWith(null, repository);
+    await upload(dialog);
+    const send = () => within(dialog).getByRole('button', { name: 'Enviar comprobante' });
+    fireEvent.click(send());
+    await waitFor(() => expect(column(dialog, 'Tu pago')).toHaveTextContent('$91.000'));
+    await waitFor(() => expect(send()).toBeEnabled());
+    fireEvent.click(send());
+    await waitFor(() => expect(sendReceipt).toHaveBeenCalledTimes(2));
+    expect(sendReceipt.mock.calls.map(([, , , amount]) => amount)).toEqual(['1000.00', '1000.00']);
   });
 
   it('sin cuentas cargadas, los datos se piden por WhatsApp', async () => {

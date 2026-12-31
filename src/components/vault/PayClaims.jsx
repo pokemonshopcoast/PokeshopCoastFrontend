@@ -49,11 +49,11 @@ export default function PayClaims({ lots: payable, initial, onSent, onClose }) {
     if (sending) return;
     if (unsent && !leaving) setLeaving(true); else onClose();
   };
-  const send = async (key, ids, token) => {
+  const send = async (key, ids, token, amount) => {
     setSending(key);
     setLeaving(false);
     try {
-      onSent(await getServices().vault.sendReceipt(ids, token, key));
+      onSent(await getServices().vault.sendReceipt(ids, token, key, amount));
       setSent((all) => ({ ...all, [key]: ids }));
     } catch (error) {
       toast.error(error.message);
